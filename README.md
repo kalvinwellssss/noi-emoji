@@ -8,11 +8,11 @@ Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, g�
 | --- | --- |
 | Số vòng | 30, vòng 30 là vòng boss (phá đảo) |
 | Bàn cờ | 144 quân (16 × 9). Điện thoại cầm dọc thì tự xoay thành 9 × 16 |
-| Thời gian | 480 giây (8 phút) mỗi vòng, đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
+| Thời gian | 400 giây mỗi vòng, đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
 | Đường nối | Tối đa 3 đoạn thẳng (2 lần gấp khúc), được đi vòng ra ngoài viền |
 | Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra; vòng 30 dồn về tâm |
-| Chủ đề | Đổi mỗi 5 vòng: Động vật → Đồ ăn → Trái cây & cây cỏ → Thể thao → Xe cộ & đồ vật → Mặt cười |
-| Số loại emoji | 24 → 28 → 32 → 36 → 40, vòng boss 48 |
+| Chủ đề | Đổi mỗi vòng, lần lượt: Động vật → Đồ ăn → Trái cây & cây cỏ → Thể thao → Xe cộ & đồ vật → Mặt cười, rồi lặp lại. Vòng boss là Mặt cười |
+| Số loại emoji | 26 → 31 → 35 → 40 → 44, vòng boss 53 |
 | Gợi ý | 1 lần mỗi vòng, miễn phí |
 | Đổi vị trí | Vòng 1 có 5 lượt, mỗi vòng sau +1, cộng dồn. Hết nước đi thì game tự đổi và trừ 1 lượt. Hết lượt mà bàn kẹt là thua |
 | Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 5: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do. Chỉ dùng được trong vòng đó |

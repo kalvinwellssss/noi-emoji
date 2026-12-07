@@ -1,7 +1,7 @@
 import { THEMES } from './emoji-data.js';
 
 export const TOTAL_ROUNDS = 30;
-export const ROUND_SECONDS = 480; // 480 giây (8 phút) mỗi vòng, đếm ngược theo giây
+export const ROUND_SECONDS = 400; // 400 giây mỗi vòng, đếm ngược theo giây
 export const START_SHUFFLES = 5; // vòng 1 có 5 lượt đổi, mỗi vòng sau +1 (cộng dồn)
 export const HINTS_PER_ROUND = 1;
 export const MILESTONES = [5, 10, 15, 20, 25, 30];
@@ -73,17 +73,20 @@ export function gravityFor(round) {
   return 'center'; // vòng boss
 }
 
+// Số loại emoji trên bàn (càng nhiều loại càng khó tìm cặp). Đã tăng 10% so với bản đầu:
+// 24→26, 28→31, 32→35, 36→40, 40→44, boss 48→53.
 export function typeCountFor(round) {
-  if (round <= 5) return 24;
-  if (round <= 10) return 28;
-  if (round <= 15) return 32;
-  if (round <= 25) return 36;
-  if (round < TOTAL_ROUNDS) return 40;
-  return 48; // vòng boss: 48 loại mặt cười na ná nhau
+  if (round <= 5) return 26;
+  if (round <= 10) return 31;
+  if (round <= 15) return 35;
+  if (round <= 25) return 40;
+  if (round < TOTAL_ROUNDS) return 44;
+  return 53; // vòng boss: 53 loại mặt cười na ná nhau
 }
 
+// Mỗi vòng một chủ đề, lần lượt theo thứ tự rồi lặp lại (vòng 30 rơi đúng vào Mặt cười)
 export function themeFor(round) {
-  return THEMES[Math.min(THEMES.length - 1, Math.floor((round - 1) / 5))];
+  return THEMES[(round - 1) % THEMES.length];
 }
 
 export function isMilestone(round) {

@@ -6,9 +6,9 @@
 const TOTAL_ROUNDS = 30;
 const PAIRS = 72;
 const POINTS_PER_PAIR = 10;
-const ROUND_SECONDS = 480; // phải khớp với ROUND_SECONDS trong public/js/config.js
-const MAX_TIME_BONUS = 2 * (ROUND_SECONDS + 60); // 2 điểm/giây, tối đa 480 + 60 giây trợ giúp
-const MAX_ROUND_SECONDS = ROUND_SECONDS + 60 + 60; // 480 + trợ giúp +60s + khiên +60s
+const ROUND_SECONDS = 400; // phải khớp với ROUND_SECONDS trong public/js/config.js
+const MAX_TIME_BONUS = 2 * (ROUND_SECONDS + 60); // 2 điểm/giây, tối đa 400 + 60 giây trợ giúp
+const MAX_ROUND_SECONDS = ROUND_SECONDS + 60 + 60; // 400 + trợ giúp +60s + khiên +60s
 const TOP_N = 10;
 
 const json = (data, status = 200) =>

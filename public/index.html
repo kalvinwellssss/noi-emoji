@@ -9,8 +9,25 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Nối Emoji" />
-  <meta name="description" content="Nối Emoji – game nối hình emoji 30 vòng, có bảng xếp hạng." />
+  <meta name="description" content="Nối các cặp emoji giống nhau qua 30 vòng, mỗi vòng 400 giây. Bạn qua được vòng mấy? Vào chơi và leo bảng xếp hạng nào!" />
   <title>Nối Emoji</title>
+
+  <!-- Ảnh và chữ hiện khi gửi link (iMessage, Messenger, Zalo, Facebook, X…).
+       Phải là địa chỉ đầy đủ; nếu đổi tên miền thì sửa cả 3 chỗ noi-emoji.pages.dev bên dưới. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Nối Emoji" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:url" content="https://noi-emoji.pages.dev/" />
+  <meta property="og:title" content="Nối Emoji – game nối hình 30 vòng" />
+  <meta property="og:description" content="Nối các cặp emoji giống nhau, mỗi vòng 400 giây. Bạn qua được vòng mấy? Vào chơi và leo bảng xếp hạng nào!" />
+  <meta property="og:image" content="https://noi-emoji.pages.dev/og-image.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Nối Emoji – 6 ô emoji nhiều màu và nút Chơi ngay" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://noi-emoji.pages.dev/og-image.jpg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
@@ -23,7 +40,7 @@
       <header class="brand">
         <div class="brand-tiles" id="brand-tiles" aria-hidden="true"></div>
         <h1>Nối Emoji</h1>
-        <p class="brand-sub">30 vòng · 144 quân · 480 giây mỗi vòng</p>
+        <p class="brand-sub">30 vòng · 144 quân · 400 giây mỗi vòng</p>
       </header>
 
       <form id="start-form" class="card start-card" autocomplete="off">
@@ -46,7 +63,7 @@
         <summary>Cách chơi</summary>
         <ul>
           <li>Chạm 2 emoji giống nhau để nối. Đường nối có tối đa <b>3 đoạn thẳng</b> (gấp khúc 2 lần), không đi xuyên qua quân khác, được đi vòng ra ngoài viền bàn.</li>
-          <li>Có <b>30 vòng</b>, mỗi vòng <b>144 quân</b> và <b>480 giây</b> (8 phút). Hết giờ là thua. Không có tạm dừng.</li>
+          <li>Có <b>30 vòng</b>, mỗi vòng <b>144 quân</b> và <b>400 giây</b>. Hết giờ là thua. Không có tạm dừng.</li>
           <li>Từ vòng 2, các quân sẽ <b>dồn</b> theo hướng ghi trên màn hình sau mỗi lần ăn.</li>
           <li><b>Gợi ý:</b> 1 lần mỗi vòng, miễn phí.</li>
           <li><b>Đổi vị trí:</b> vòng 1 có 5 lượt, mỗi vòng sau +1, lượt chưa dùng được giữ lại. Hết nước đi thì game tự đổi và trừ 1 lượt. Bàn kẹt mà hết lượt đổi là thua.</li>
@@ -70,7 +87,7 @@
         <div class="hud-sub" id="hud-theme"></div>
       </div>
       <div class="hud-timer" id="hud-timer-box" role="timer" aria-label="Số giây còn lại">
-        <span class="hud-time"><b id="hud-time">480</b><small>giây</small></span>
+        <span class="hud-time"><b id="hud-time">400</b><small>giây</small></span>
       </div>
       <div class="hud-score">
         <span class="hud-label">Điểm</span>

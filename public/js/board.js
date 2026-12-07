@@ -306,7 +306,8 @@ export class Board {
   }
 
   // Tạo bàn "thông thoáng": thử nhiều bàn, ưu tiên bàn ít bị kẹt khi chơi.
-  static generateSmart(typeCount, gravity, rng = Math.random, tries = 40) {
+  // 80 lần thử: đủ để bàn 44–53 loại emoji kẹt không nhiều hơn bàn cũ (đo bằng giả lập 30 vòng)
+  static generateSmart(typeCount, gravity, rng = Math.random, tries = 80) {
     let best = null;
     let bestScore = Infinity;
     for (let i = 0; i < tries; i++) {
@@ -322,7 +323,7 @@ export class Board {
   }
 
   // Đổi vị trí thông minh: chọn cách xếp ít bị kẹt lại nhất.
-  smartShuffle(gravity, rng = Math.random, tries = 40) {
+  smartShuffle(gravity, rng = Math.random, tries = 80) {
     let bestGrid = null;
     let bestScore = Infinity;
     for (let i = 0; i < tries; i++) {
