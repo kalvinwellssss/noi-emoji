@@ -8,14 +8,15 @@ Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, g�
 | --- | --- |
 | Số vòng | 30, vòng 30 là vòng boss (phá đảo) |
 | Bàn cờ | 144 quân (16 × 9). Điện thoại cầm dọc thì tự xoay thành 9 × 16 |
-| Thời gian | 400 giây mỗi vòng, đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
+| Thời gian | 400 giây mỗi vòng (vòng rối tung 430 giây), đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
 | Đường nối | Tối đa 3 đoạn thẳng (2 lần gấp khúc), được đi vòng ra ngoài viền |
-| Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra; vòng 30 dồn về tâm |
+| Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra |
+| Vòng rối tung | Vòng 5, 10, 15, 20, 25, 30: sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên (trái, phải, lên, xuống; vòng 30 thêm dồn về tâm), không trùng hướng vừa dồn, không báo trước. Bàn không chọn hướng làm hết sạch nước đi nếu còn hướng khác. Bù thêm 30 giây |
 | Chủ đề | Đổi mỗi vòng, lần lượt: Động vật → Đồ ăn → Trái cây & cây cỏ → Thể thao → Xe cộ & đồ vật → Mặt cười, rồi lặp lại. Vòng boss là Mặt cười |
 | Số loại emoji | 26 → 31 → 35 → 40 → 44, vòng boss 53 |
 | Gợi ý | 1 lần mỗi vòng, miễn phí |
 | Đổi vị trí | Vòng 1 có 5 lượt, mỗi vòng sau +1, cộng dồn. Hết nước đi thì game tự đổi và trừ 1 lượt. Hết lượt mà bàn kẹt là thua |
-| Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 5: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do. Chỉ dùng được trong vòng đó |
+| Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 7, không trùng trong cùng 1 ván: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do · Robot tự ăn (ăn giúp 4 cặp) · Tắt dồn quân (đến hết vòng). Giữ được 3 vòng tính cả vòng nhận (nhận ở vòng 5 thì dùng đến hết vòng 7), không dùng thì tự mất. Khiên tự bảo vệ suốt 3 vòng, cứu được 1 lần |
 | Điểm | Mỗi cặp 10 × số vòng. Xong vòng sớm được +2 điểm cho mỗi giây còn dư |
 | Bảng xếp hạng | Top 10, mỗi lượt chơi là một dòng. Xếp theo điểm, bằng điểm thì xét vòng, rồi đến thời gian. Tự làm mới mỗi 5 giây |
 
@@ -65,7 +66,7 @@ Tuỳ chọn: thêm biến môi trường `SALT` (một chuỗi ngẫu nhiên) t
 
 ## Đổi luật
 
-Luật chơi nằm trong `public/js/config.js`. Nếu đổi thời gian mỗi vòng (`ROUND_SECONDS`), nhớ sửa cả `ROUND_SECONDS` ở đầu `functions/api/scores.js`, vì server dùng nó để kiểm tra điểm tối đa.
+Luật chơi nằm trong `public/js/config.js`. Nếu đổi thời gian (`ROUND_SECONDS`, `MILESTONE_BONUS_SECONDS`) hoặc các vòng mốc (`MILESTONES`), nhớ sửa cả 3 số đó ở đầu `functions/api/scores.js`, vì server dùng chúng để kiểm tra điểm tối đa.
 
 ## Chống gian lận (mức cơ bản)
 

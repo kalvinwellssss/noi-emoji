@@ -2,9 +2,12 @@ import { THEMES } from './emoji-data.js';
 
 export const TOTAL_ROUNDS = 30;
 export const ROUND_SECONDS = 400; // 400 giây mỗi vòng, đếm ngược theo giây
+export const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây: 430 giây
 export const START_SHUFFLES = 5; // vòng 1 có 5 lượt đổi, mỗi vòng sau +1 (cộng dồn)
 export const HINTS_PER_ROUND = 1;
 export const MILESTONES = [5, 10, 15, 20, 25, 30];
+export const HELP_ROUNDS = 3; // trợ giúp giữ được 3 vòng, tính cả vòng nhận (nhận ở vòng 5 → dùng đến hết vòng 7)
+export const ROBOT_PAIRS = 4;
 
 // Điểm: mỗi cặp 10 × số vòng, xong sớm được 2 điểm mỗi giây còn dư
 export const POINTS_PER_PAIR = 10;
@@ -29,7 +32,7 @@ export const HELPS = {
     id: 'shield',
     icon: '🛡️',
     name: 'Khiên',
-    desc: 'Tự bật trong vòng này: cứu bạn 1 lần khi hết giờ (+60 giây) hoặc khi bàn kẹt mà hết lượt đổi (đổi miễn phí).',
+    desc: 'Tự bật suốt 3 vòng: cứu bạn 1 lần khi hết giờ (+60 giây) hoặc khi bàn kẹt mà hết lượt đổi (đổi miễn phí).',
     action: 'Đang bảo vệ bạn',
   },
   xray: {
@@ -46,6 +49,22 @@ export const HELPS = {
     desc: 'Chọn 2 emoji giống nhau bất kỳ, ăn luôn mà không cần đường nối.',
     action: 'Bấm rồi chọn 2 emoji giống nhau',
   },
+  robot: {
+    id: 'robot',
+    icon: '🤖',
+    name: 'Robot tự ăn',
+    short: 'Robot ăn', // chữ ngắn trên nút (điện thoại hẹp)
+    desc: 'Robot tự tìm và ăn giúp bạn 4 cặp, hiện đường nối từng cặp. Điểm vẫn tính cho bạn.',
+    action: 'Bấm để robot ăn 4 cặp',
+  },
+  freeze: {
+    id: 'freeze',
+    icon: '🧱',
+    name: 'Tắt dồn quân',
+    short: 'Tắt dồn',
+    desc: 'Bàn ngừng dồn quân đến hết vòng đang chơi: ăn cặp nào, các quân khác đứng yên tại chỗ.',
+    action: 'Bấm để tắt dồn quân',
+  },
 };
 export const HELP_IDS = Object.keys(HELPS);
 
@@ -61,16 +80,28 @@ export const GRAVITY_LABELS = {
   centerV: { icon: '↕️', text: 'Dồn vào giữa (dọc)' },
   outV: { icon: '↕️', text: 'Tách lên trên – xuống dưới' },
   center: { icon: '🎯', text: 'Dồn về tâm' },
+  chaos: { icon: '🌀', text: 'Rối tung' },
 };
 
 const SIMPLE = ['down', 'up', 'left', 'right'];
 const ALL = ['down', 'centerH', 'up', 'outH', 'left', 'centerV', 'right', 'outV'];
 
+// Vòng mốc 5, 10, 15, 20, 25, 30 là vòng "rối tung": sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu
+// nhiên (không trùng hướng vừa dồn), không báo trước.
 export function gravityFor(round) {
+  if (isMilestone(round)) return 'chaos';
   if (round <= 1) return 'none';
   if (round <= 9) return SIMPLE[(round - 2) % SIMPLE.length];
-  if (round < TOTAL_ROUNDS) return ALL[(round - 10) % ALL.length];
-  return 'center'; // vòng boss
+  return ALL[(round - 10) % ALL.length];
+}
+
+// Các hướng có thể rơi vào ở vòng rối tung; vòng boss có thêm "dồn về tâm"
+export function chaosDirsFor(round) {
+  return round === TOTAL_ROUNDS ? [...SIMPLE, 'center'] : SIMPLE;
+}
+
+export function roundSeconds(round) {
+  return ROUND_SECONDS + (isMilestone(round) ? MILESTONE_BONUS_SECONDS : 0);
 }
 
 // Số loại emoji trên bàn (càng nhiều loại càng khó tìm cặp). Đã tăng 10% so với bản đầu:
@@ -99,6 +130,8 @@ export function roundConfig(round) {
     theme: themeFor(round),
     typeCount: typeCountFor(round),
     gravity: gravityFor(round),
+    chaosDirs: chaosDirsFor(round),
+    seconds: roundSeconds(round),
     isBoss: round === TOTAL_ROUNDS,
     milestone: isMilestone(round),
   };

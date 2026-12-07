@@ -6,9 +6,15 @@
 const TOTAL_ROUNDS = 30;
 const PAIRS = 72;
 const POINTS_PER_PAIR = 10;
-const ROUND_SECONDS = 400; // phải khớp với ROUND_SECONDS trong public/js/config.js
-const MAX_TIME_BONUS = 2 * (ROUND_SECONDS + 60); // 2 điểm/giây, tối đa 400 + 60 giây trợ giúp
-const MAX_ROUND_SECONDS = ROUND_SECONDS + 60 + 60; // 400 + trợ giúp +60s + khiên +60s
+// 3 số dưới phải khớp với public/js/config.js
+const ROUND_SECONDS = 400;
+const MILESTONES = [5, 10, 15, 20, 25, 30];
+const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được 430 giây
+const roundSeconds = (k) => ROUND_SECONDS + (MILESTONES.includes(k) ? MILESTONE_BONUS_SECONDS : 0);
+// Thưởng thời gian tối đa của 1 vòng: 2 điểm/giây × (số giây của vòng + 60 giây trợ giúp)
+const maxTimeBonus = (k) => 2 * (roundSeconds(k) + 60);
+// Thời gian chơi tối đa của 1 vòng: số giây của vòng + trợ giúp +60s + khiên +60s
+const maxRoundSeconds = (k) => roundSeconds(k) + 60 + 60;
 const TOP_N = 10;
 
 const json = (data, status = 200) =>
@@ -23,7 +29,14 @@ const json = (data, status = 200) =>
 // Điểm tối đa có thể đạt được khi chơi đến hết vòng `round`
 function maxScore(round) {
   let max = 0;
-  for (let k = 1; k <= round; k++) max += PAIRS * POINTS_PER_PAIR * k + MAX_TIME_BONUS;
+  for (let k = 1; k <= round; k++) max += PAIRS * POINTS_PER_PAIR * k + maxTimeBonus(k);
+  return max;
+}
+
+// Tổng thời gian chơi tối đa khi đến vòng `round`
+function maxDuration(round) {
+  let max = 0;
+  for (let k = 1; k <= round; k++) max += maxRoundSeconds(k);
   return max;
 }
 
@@ -69,7 +82,7 @@ export async function onRequestPost({ request, env }) {
   if (!name) return json({ error: 'Thiếu tên' }, 400);
   if (!Number.isInteger(round) || round < 1 || round > TOTAL_ROUNDS) return json({ error: 'Vòng không hợp lệ' }, 400);
   if (!Number.isInteger(score) || score < 0 || score > maxScore(round)) return json({ error: 'Điểm không hợp lệ' }, 400);
-  if (!Number.isFinite(duration) || duration < 0 || duration > round * MAX_ROUND_SECONDS + 30)
+  if (!Number.isFinite(duration) || duration < 0 || duration > maxDuration(round) + 30)
     return json({ error: 'Thời gian không hợp lệ' }, 400);
   if (cleared && round !== TOTAL_ROUNDS) return json({ error: 'Dữ liệu phá đảo không hợp lệ' }, 400);
   // Mỗi vòng cần ít nhất ~15 giây để ăn hết 72 cặp

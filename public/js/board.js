@@ -13,6 +13,8 @@ export function shuffleArray(arr, rng = Math.random) {
   return arr;
 }
 
+const smartTries = (gravity) => (Array.isArray(gravity) ? 30 : 80);
+
 const pathLength = (pts) => {
   let len = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -278,6 +280,21 @@ export class Board {
     }
   }
 
+  // Vòng "rối tung" (dùng khi chơi thật): chọn 1 hướng khác hướng vừa dồn. Hướng nào làm bàn
+  // hết sạch nước đi thì bỏ; trong các hướng còn lại, chọn ngẫu nhiên nhưng nghiêng về hướng
+  // để lại nhiều quân nối được hơn. Người chơi vẫn không đoán trước được hướng.
+  pickChaosGravity(dirs, prev, rng = Math.random) {
+    const scored = shuffleArray(dirs.filter((d) => d !== prev), rng).map((d) => {
+      const b = this.clone();
+      b.applyGravity(d);
+      return { d, n: b.count() === 0 ? Infinity : b.findAllMovableCells().size };
+    });
+    const alive = scored.filter((x) => x.n > 0);
+    if (!alive.length) return scored[0].d;
+    const best = Math.max(...alive.map((x) => x.n));
+    return (alive.find((x) => x.n >= best * 0.75) ?? alive[0]).d;
+  }
+
   clone() {
     const b = new Board(this.rows, this.cols);
     b.grid = this.grid.map((row) => row.slice());
@@ -286,16 +303,38 @@ export class Board {
   }
 
   // Giả lập người chơi ăn cặp ngẫu nhiên đến hết bàn (có dồn quân).
-  // Trả về số quân còn lại khi bị kẹt (0 = ăn hết không kẹt).
+  // gravity là 1 hướng, hoặc 1 danh sách hướng cho vòng "rối tung" (mỗi lần ăn dồn 1 hướng
+  // ngẫu nhiên khác lần trước, tránh hướng làm bàn hết nước). Trả về số quân còn lại khi
+  // bị kẹt (0 = ăn hết không kẹt).
   simulateGreedy(gravity, rng = Math.random) {
-    const b = this.clone();
-    while (b.count() > 0) {
-      const m = b.findAnyMove(rng);
-      if (!m) return b.count();
+    let b = this.clone();
+    const chaos = Array.isArray(gravity);
+    let prev = null;
+    let m = b.findAnyMove(rng);
+    while (m) {
       b.remove(m.a, m.b);
-      b.applyGravity(gravity);
+      if (b.count() === 0) return 0;
+      if (!chaos) {
+        b.applyGravity(gravity);
+        m = b.findAnyMove(rng);
+        continue;
+      }
+      // Thử lần lượt các hướng (thứ tự ngẫu nhiên), giữ luôn nước đi tìm được để khỏi tìm lại
+      m = null;
+      for (const d of shuffleArray(gravity.filter((x) => x !== prev), rng)) {
+        const nb = b.clone();
+        nb.applyGravity(d);
+        const nm = nb.findAnyMove(rng);
+        prev = d;
+        if (nm) {
+          b = nb;
+          m = nm;
+          break;
+        }
+        if (!m) b = nb; // hướng nào cũng kẹt: giữ bàn của hướng cuối cùng
+      }
     }
-    return 0;
+    return b.count();
   }
 
   // Độ "kẹt" của bàn: lấy kết quả xấu nhất của vài lần giả lập.
@@ -306,8 +345,10 @@ export class Board {
   }
 
   // Tạo bàn "thông thoáng": thử nhiều bàn, ưu tiên bàn ít bị kẹt khi chơi.
-  // 80 lần thử: đủ để bàn 44–53 loại emoji kẹt không nhiều hơn bàn cũ (đo bằng giả lập 30 vòng)
-  static generateSmart(typeCount, gravity, rng = Math.random, tries = 80) {
+  // 80 lần thử: đủ để bàn 44–53 loại emoji kẹt không nhiều hơn bàn cũ (đo bằng giả lập 30 vòng).
+  // Vòng "rối tung" chỉ thử 30 lần: hướng dồn ngẫu nhiên nên thử nhiều hơn cũng không đoán
+  // chính xác hơn, mà điện thoại phải chờ lâu hơn.
+  static generateSmart(typeCount, gravity, rng = Math.random, tries = smartTries(gravity)) {
     let best = null;
     let bestScore = Infinity;
     for (let i = 0; i < tries; i++) {
@@ -323,7 +364,7 @@ export class Board {
   }
 
   // Đổi vị trí thông minh: chọn cách xếp ít bị kẹt lại nhất.
-  smartShuffle(gravity, rng = Math.random, tries = 80) {
+  smartShuffle(gravity, rng = Math.random, tries = smartTries(gravity)) {
     let bestGrid = null;
     let bestScore = Infinity;
     for (let i = 0; i < tries; i++) {

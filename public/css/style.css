@@ -40,7 +40,11 @@
 
 * { box-sizing: border-box; }
 
+/* Chống zoom ngoài ý muốn trên điện thoại / iPad:
+   - toàn trang: tắt "chạm 2 lần để phóng to" (vẫn cho kéo 2 ngón ở trang chủ để đọc chữ)
+   - màn chơi + hộp thoại: tắt hẳn mọi kiểu zoom (xem .screen-game, .overlay, .sheet) */
 html {
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -81,6 +85,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 
 /* ---------- Màn hình chính ---------- */
 .screen-start {
+  touch-action: manipulation; /* cuộn được, phóng to 2 ngón được, chạm 2 lần không zoom */
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -206,6 +211,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   grid-template-rows: auto 1fr auto;
   grid-template-columns: 1fr;
   padding: var(--sat) var(--sar) 0 var(--sal);
+  touch-action: none; /* cả màn chơi (thanh trên, bàn cờ, thanh công cụ): không zoom, không cuộn; bấm nút vẫn bình thường */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -268,6 +274,8 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 }
 .hud-gravity .chip .ei { width: 14px; height: 14px; }
 .hud-gravity .chip.shield { background: var(--green-soft); color: var(--green); }
+.hud-gravity .chip.chaos { background: rgba(191, 90, 242, .2); color: #d9a3f7; }
+.hud-gravity .chip.freeze { background: rgba(255, 159, 10, .18); color: var(--orange); }
 .timebar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
 .timebar i {
   display: block; height: 100%; width: 100%; background: var(--green);
@@ -318,6 +326,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .tile.sel .face { background: rgba(10, 132, 255, .38); box-shadow: 0 0 0 2.5px var(--blue), 0 0 14px rgba(10,132,255,.45); transform: scale(1.06); }
 .tile.sel .face img { transform: scale(1.08); }
 .tile.hint .face { box-shadow: 0 0 0 2.5px var(--orange), 0 0 16px rgba(255,159,10,.55); animation: pulse .9s ease-in-out infinite; }
+.tile.robot .face { background: rgba(100, 210, 255, .34); box-shadow: 0 0 0 2.5px #64d2ff, 0 0 16px rgba(100,210,255,.5); transform: scale(1.06); }
 .tile.xray .face { background: rgba(48, 209, 88, .32); box-shadow: 0 0 0 2.5px var(--green), 0 0 14px rgba(48,209,88,.45); }
 .tile.shake .face { animation: shake 260ms; }
 .tile.gone { pointer-events: none; }
@@ -339,6 +348,8 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .lines .halo.free { stroke: rgba(191, 90, 242, 0.3); }
 .lines .core { stroke: var(--blue); }
 .lines .core.free { stroke: var(--purple); }
+.lines .halo.robot { stroke: rgba(100, 210, 255, 0.32); }
+.lines .core.robot { stroke: #64d2ff; }
 .lines g { animation: lineFade 420ms ease-in forwards; }
 @keyframes lineFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -404,6 +415,9 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   font-variant-numeric: tabular-nums;
 }
 .badge.zero { background: var(--gray-3); }
+/* Số vòng còn giữ trợ giúp: xanh khi còn nhiều, cam ở vòng cuối */
+.badge.help-left { background: var(--blue); }
+.badge.help-left.last { background: var(--orange); color: #000; animation: beat 1.2s ease-in-out infinite; }
 .tool-help.ready { background: linear-gradient(180deg, rgba(255,214,10,.22), rgba(255,159,10,.16)); box-shadow: inset 0 0 0 0.5px rgba(255,214,10,.35); }
 .tool-help.ready .tool-label { color: var(--yellow); }
 .tool-help.ready .tool-ico { animation: wiggle 1.6s ease-in-out infinite; }
@@ -420,6 +434,8 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: fadeIn 200ms ease-out;
+  touch-action: none; /* hộp thoại: chạm 2 lần / 2 ngón không zoom */
+  -webkit-touch-callout: none;
 }
 .overlay[hidden] { display: none; }
 @keyframes fadeIn { from { opacity: 0; } }
@@ -430,6 +446,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
   border-radius: 22px; padding: 22px 18px 18px;
   box-shadow: inset 0 0 0 0.5px rgba(255,255,255,.08), 0 20px 60px rgba(0,0,0,.6);
   animation: sheetIn 280ms var(--ease-out);
+  touch-action: pan-y; /* chỉ cho cuộn dọc khi hộp thoại dài (điện thoại cầm ngang), không zoom */
   user-select: none; -webkit-user-select: none;
 }
 @keyframes sheetIn { from { transform: translateY(16px) scale(.97); opacity: 0; } }
@@ -459,7 +476,15 @@ img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -we
 .help-card h3 { margin: 0 0 2px; font-size: 13px; color: var(--orange); text-transform: uppercase; letter-spacing: .04em; }
 .help-card p { margin: 0; font-size: 15px; line-height: 1.35; }
 .help-card p b { font-size: 17px; }
+.help-card.kept { background: rgba(10, 132, 255, .14); box-shadow: inset 0 0 0 1px rgba(10, 132, 255, .35); }
+.help-card.kept h3 { color: var(--blue); }
+.help-card.chaos { background: rgba(191, 90, 242, .14); box-shadow: inset 0 0 0 1px rgba(191, 90, 242, .38); margin-bottom: 10px; }
+.help-card.chaos h3 { color: #d9a3f7; }
+.help-card.chaos p { font-size: 14px; }
 .note { font-size: 13px; color: var(--label-2); text-align: center; margin: 10px 0 0; }
+.note .ei { width: 16px; height: 16px; vertical-align: -3px; }
+.note.expired { margin: 0 0 10px; color: var(--label-2); }
+.note.last { color: var(--orange); font-weight: 600; }
 .rank-line { text-align: center; font-size: 15px; font-weight: 600; margin: 12px 0 6px; color: var(--blue); min-height: 20px; }
 .sheet .card { background: var(--card-2); }
 .sheet .lb-card { margin-top: 10px; padding: 12px 12px 6px; }

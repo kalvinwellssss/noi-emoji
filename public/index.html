@@ -65,9 +65,10 @@
           <li>Chạm 2 emoji giống nhau để nối. Đường nối có tối đa <b>3 đoạn thẳng</b> (gấp khúc 2 lần), không đi xuyên qua quân khác, được đi vòng ra ngoài viền bàn.</li>
           <li>Có <b>30 vòng</b>, mỗi vòng <b>144 quân</b> và <b>400 giây</b>. Hết giờ là thua. Không có tạm dừng.</li>
           <li>Từ vòng 2, các quân sẽ <b>dồn</b> theo hướng ghi trên màn hình sau mỗi lần ăn.</li>
+          <li><b>Vòng rối tung</b> (5, 10, 15, 20, 25, 30): mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên, không báo trước. Bù thêm 30 giây (430 giây).</li>
           <li><b>Gợi ý:</b> 1 lần mỗi vòng, miễn phí.</li>
           <li><b>Đổi vị trí:</b> vòng 1 có 5 lượt, mỗi vòng sau +1, lượt chưa dùng được giữ lại. Hết nước đi thì game tự đổi và trừ 1 lượt. Bàn kẹt mà hết lượt đổi là thua.</li>
-          <li><b>Trợ giúp đặc biệt:</b> ở vòng 5, 10, 15, 20, 25, 30 bạn nhận ngẫu nhiên 1 trong 5 trợ giúp (+60 giây, Bom emoji, Khiên, Soi bàn, Nối tự do). Chỉ dùng được trong vòng đó.</li>
+          <li><b>Trợ giúp đặc biệt:</b> ở vòng 5, 10, 15, 20, 25, 30 bạn nhận ngẫu nhiên 1 trong 7 trợ giúp (+60 giây, Bom emoji, Khiên, Soi bàn, Nối tự do, Robot tự ăn, Tắt dồn quân), không trùng trong cùng 1 ván. Giữ được <b>3 vòng</b> (tính cả vòng nhận), không dùng thì tự mất.</li>
           <li><b>Điểm:</b> mỗi cặp được 10 × số vòng. Xong sớm được thêm 2 điểm cho mỗi giây còn dư.</li>
           <li>Vòng 30 là <b>vòng boss</b>. Vượt qua là phá đảo!</li>
         </ul>
@@ -122,6 +123,7 @@
       <button class="tool tool-help" id="btn-help" type="button">
         <span class="tool-ico" id="help-ico" data-emoji="🎁"></span>
         <span class="tool-label" id="help-label">Trợ giúp</span>
+        <span class="badge help-left" id="help-left" hidden></span>
       </button>
       <button class="tool" id="btn-sound" type="button" aria-label="Bật/tắt âm thanh">
         <span class="tool-ico" id="sound-ico" data-emoji="🔊"></span>

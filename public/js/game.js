@@ -64,6 +64,7 @@ const el = {
   btnHelp: $('#btn-help'),
   helpIco: $('#help-ico'),
   helpLabel: $('#help-label'),
+  helpLeft: $('#help-left'),
   btnSound: $('#btn-sound'),
   soundIco: $('#sound-ico'),
   soundLabel: $('#sound-label'),
@@ -94,12 +95,17 @@ const state = {
   roundPairPoints: 0,
   selected: null, // id quân đang chọn
   hintIds: [],
-  help: null, // id trợ giúp của vòng mốc
+  help: null, // id trợ giúp đang giữ (nhận ở vòng mốc, giữ được C.HELP_ROUNDS vòng)
+  helpFrom: 0, // vòng nhận trợ giúp
+  helpUntil: 0, // vòng cuối còn dùng được
   helpUsed: false,
+  helpExpired: null, // trợ giúp vừa hết hạn vì không dùng (để báo ở đầu vòng)
+  helpsGiven: [], // trợ giúp đã nhận trong ván này (không lặp lại)
   shield: false,
+  noGravity: false, // trợ giúp "Tắt dồn quân" đang bật trong vòng này
+  chaosPrev: null, // hướng vừa dồn ở vòng rối tung (theo màn hình)
   mode: null, // 'bomb' | 'free'
   xrayUntil: 0,
-  lastHelp: null,
   portrait: false,
   tile: 40,
   busy: false,
@@ -117,6 +123,9 @@ function showScreen(name) {
   backdrop ??= createBackdrop(el.bgCanvas);
   if (name === 'start') backdrop.start();
   else backdrop.stop();
+  // Vào màn chơi: khoá zoom và thu về 100% nếu đang phóng to; về trang chủ: mở lại zoom
+  setZoomLock(name === 'game');
+  if (name === 'game') snapZoomBack();
 }
 
 // Màu của chủ đề vòng hiện tại: dùng cho nền màn chơi, viền bàn, số vòng, hộp thoại
@@ -125,6 +134,63 @@ function applyTheme(theme) {
   root.setProperty('--accent-rgb', theme.rgb);
   root.setProperty('--accent2-rgb', theme.rgb2);
 }
+
+// ---------------------------------------------------------------- chống zoom (điện thoại, iPad)
+// Trang chủ: vẫn cho phóng to bằng 2 ngón để đọc chữ (CSS chỉ tắt "chạm 2 lần để zoom").
+// Màn chơi và hộp thoại: khoá zoom hoàn toàn. Nếu trang lỡ đang phóng to (zoom từ trang chủ,
+// xoay máy, hoặc Safari bỏ qua CSS) thì tự thu về 100%, để thanh Gợi ý / Đổi vị trí / Trợ giúp
+// luôn nằm trong màn hình.
+const viewportMeta = document.querySelector('meta[name="viewport"]');
+const VIEWPORT_FREE = viewportMeta?.content ?? '';
+const VIEWPORT_LOCKED = `${VIEWPORT_FREE}, maximum-scale=1`;
+const inPlay = () => el.game.classList.contains('active') || !el.overlay.hidden;
+const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
+function setZoomLock(lock) {
+  if (!viewportMeta) return;
+  const want = lock ? VIEWPORT_LOCKED : VIEWPORT_FREE;
+  if (viewportMeta.content !== want) viewportMeta.content = want;
+}
+
+// Đổi qua lại thẻ viewport buộc trình duyệt tính lại tỉ lệ, nhờ vậy trang thu về 100%
+function snapZoomBack(retry = true) {
+  if (!viewportMeta || !isZoomed()) return;
+  viewportMeta.content = VIEWPORT_FREE;
+  requestAnimationFrame(() => {
+    viewportMeta.content = VIEWPORT_LOCKED;
+    if (retry) setTimeout(() => inPlay() && snapZoomBack(false), 400); // một số bản Safari cần thêm một nhịp
+  });
+}
+
+// Trang bị phóng to giữa lúc chơi: đợi cử chỉ kết thúc rồi thu về
+let zoomTimer = 0;
+window.visualViewport?.addEventListener('resize', () => {
+  if (!inPlay()) return;
+  clearTimeout(zoomTimer);
+  zoomTimer = setTimeout(snapZoomBack, 300);
+});
+
+// Safari (iPhone, iPad) có sự kiện riêng cho cử chỉ 2 ngón: chặn khi đang chơi
+const blockGesture = (e) => {
+  if (inPlay()) e.preventDefault();
+};
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, blockGesture, { passive: false });
+}
+
+// Phòng khi Safari bỏ qua touch-action (iOS đời cũ): lần chạm thứ 2 quá nhanh ở chỗ không phải
+// nút bấm thì không cho trình duyệt hiểu là "chạm 2 lần để zoom". Nút bấm không bị chặn để
+// "click" vẫn chạy; quân cờ chọn bằng pointerdown nên cũng không bị ảnh hưởng.
+let lastTouchEnd = -Infinity;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const quick = e.timeStamp - lastTouchEnd < 350;
+    lastTouchEnd = e.timeStamp;
+    if (quick && inPlay() && e.cancelable && !e.target.closest?.('button, input, a, label')) e.preventDefault();
+  },
+  { passive: false }
+);
 
 function openModal(html, { onMount } = {}) {
   el.sheet.innerHTML = html;
@@ -297,9 +363,28 @@ function buildBoard() {
   layout(true);
 }
 
-function logicalGravity() {
+// Hướng dồn để giả lập (tạo bàn, đổi vị trí): 1 hướng, hoặc danh sách hướng ở vòng rối tung
+function simGravity() {
+  if (state.noGravity) return 'none';
+  if (state.cfg.gravity === 'chaos') return state.cfg.chaosDirs.map((d) => toLogicalGravity(d, state.portrait));
   return toLogicalGravity(state.cfg.gravity, state.portrait);
 }
+
+// Dồn quân sau mỗi lần ăn. Vòng rối tung: mỗi lần 1 hướng ngẫu nhiên, khác hướng vừa dồn.
+function settleBoard() {
+  if (state.noGravity) return;
+  const toLogical = (d) => toLogicalGravity(d, state.portrait);
+  if (state.cfg.gravity !== 'chaos') {
+    state.board.applyGravity(toLogical(state.cfg.gravity));
+    return;
+  }
+  const prev = state.chaosPrev ? toLogical(state.chaosPrev) : null;
+  const dir = state.board.pickChaosGravity(state.cfg.chaosDirs.map(toLogical), prev);
+  state.board.applyGravity(dir);
+  state.chaosPrev = toLogical(dir); // màn dọc chỉ hoán đổi các cặp hướng, nên đổi lần nữa là về hướng màn hình
+}
+
+const helpRoundsLeft = () => (state.help ? state.helpUntil - state.round + 1 : 0);
 
 // ---------------------------------------------------------------- HUD
 function renderHud() {
@@ -308,7 +393,15 @@ function renderHud() {
   el.hudTheme.innerHTML = `${ei(state.cfg.theme.icon)} ${state.cfg.theme.name}`;
   el.hudScore.textContent = fmt(state.score);
   const g = C.GRAVITY_LABELS[state.cfg.gravity];
-  let chips = `<span class="chip">${g.icon} ${g.text}</span>`;
+  let chips;
+  if (state.noGravity) {
+    chips = `<span class="chip freeze">${ei('🧱')} Đã tắt dồn quân</span>`;
+  } else if (state.cfg.gravity === 'chaos') {
+    const last = state.chaosPrev ? ` · vừa ${C.GRAVITY_LABELS[state.chaosPrev].icon}` : '';
+    chips = `<span class="chip chaos">${g.icon} ${g.text}${last}</span>`;
+  } else {
+    chips = `<span class="chip">${g.icon} ${g.text}</span>`;
+  }
   if (state.shield) chips += `<span class="chip shield">${ei('🛡️')} Khiên đang bật</span>`;
   el.hudGravity.innerHTML = chips;
 
@@ -326,6 +419,7 @@ function renderHud() {
 function renderHelpBtn() {
   const b = el.btnHelp;
   b.classList.remove('ready', 'active');
+  el.helpLeft.hidden = true;
   if (!state.help) {
     const next = C.MILESTONES.find((m) => m > state.round);
     el.helpIco.innerHTML = ei('🎁');
@@ -335,6 +429,16 @@ function renderHelpBtn() {
   }
   const h = C.HELPS[state.help];
   el.helpIco.innerHTML = ei(h.icon);
+  b.setAttribute('aria-label', `Trợ giúp: ${h.name}`);
+  const used = state.help === 'shield' ? !state.shield : state.helpUsed;
+  if (!used) {
+    // Số vòng còn giữ được trợ giúp; vòng cuối thì huy hiệu chuyển cam
+    const left = helpRoundsLeft();
+    el.helpLeft.hidden = false;
+    el.helpLeft.textContent = left;
+    el.helpLeft.classList.toggle('last', left <= 1);
+    b.setAttribute('aria-label', `Trợ giúp: ${h.name}, còn ${left} vòng`);
+  }
   if (state.help === 'shield') {
     el.helpLabel.textContent = state.shield ? 'Khiên bật' : 'Đã dùng';
     b.disabled = !state.shield;
@@ -351,7 +455,7 @@ function renderHelpBtn() {
     el.helpLabel.textContent = 'Huỷ';
     b.classList.add('active');
   } else {
-    el.helpLabel.textContent = h.name;
+    el.helpLabel.textContent = h.short ?? h.name;
     b.classList.add('ready');
   }
 }
@@ -370,7 +474,7 @@ function bumpScore() {
 }
 
 // ---------------------------------------------------------------- đồng hồ
-function startTimer(seconds = C.ROUND_SECONDS) {
+function startTimer(seconds = state.cfg.seconds) {
   stopTimer();
   state.roundStartedAt = Date.now();
   state.endTime = Date.now() + seconds * 1000;
@@ -391,6 +495,7 @@ function tick() {
   if (left <= 0) {
     if (state.shield) {
       state.shield = false;
+      state.helpUsed = true;
       state.endTime = Date.now() + 60_000;
       S.play('power');
       toast(`${ei('🛡️')} Khiên đã cứu bạn: <b>+60 giây</b>!`, 'good', 2600);
@@ -402,7 +507,7 @@ function tick() {
   }
   const secs = Math.ceil(secondsLeft());
   el.hudTime.textContent = secs;
-  const p = Math.min(1, secondsLeft() / C.ROUND_SECONDS);
+  const p = Math.min(1, secondsLeft() / state.cfg.seconds);
   el.hudBar.style.setProperty('--p', p.toFixed(4));
   const danger = secs <= 30;
   const warn = !danger && secs <= 60;
@@ -421,17 +526,21 @@ function startGame(name) {
   state.score = 0;
   state.shuffles = C.START_SHUFFLES;
   state.playSeconds = 0;
-  state.lastHelp = null;
+  state.help = null;
+  state.helpUsed = false;
+  state.helpsGiven = [];
   state.submitted = false;
   LB.stopPolling();
   showScreen('game');
   prepareRound();
 }
 
+// Ngẫu nhiên 1 trợ giúp chưa nhận trong ván này (7 loại cho 6 vòng mốc nên không bao giờ lặp)
 function pickHelp() {
-  const pool = C.HELP_IDS.filter((id) => id !== state.lastHelp);
+  let pool = C.HELP_IDS.filter((id) => !state.helpsGiven.includes(id));
+  if (!pool.length) pool = [...C.HELP_IDS];
   const id = pool[Math.floor(Math.random() * pool.length)];
-  state.lastHelp = id;
+  state.helpsGiven.push(id);
   return id;
 }
 
@@ -458,9 +567,21 @@ function prepareRound() {
   applyTheme(state.cfg.theme);
   state.emojis = shuffleArray([...state.cfg.theme.emojis]).slice(0, state.cfg.typeCount);
   state.hintsLeft = C.HINTS_PER_ROUND;
-  state.help = state.cfg.milestone ? pickHelp() : null;
-  state.helpUsed = false;
-  state.shield = state.help === 'shield';
+  // Trợ giúp: đã dùng thì bỏ; quá hạn mà chưa dùng thì mất (báo ở hộp thoại đầu vòng)
+  state.helpExpired = null;
+  if (state.help && (state.helpUsed || state.round > state.helpUntil)) {
+    if (!state.helpUsed) state.helpExpired = state.help;
+    state.help = null;
+  }
+  if (state.cfg.milestone) {
+    state.help = pickHelp();
+    state.helpFrom = state.round;
+    state.helpUntil = Math.min(state.round + C.HELP_ROUNDS - 1, C.TOTAL_ROUNDS); // game chỉ có 30 vòng
+    state.helpUsed = false;
+  }
+  state.shield = state.help === 'shield' && !state.helpUsed;
+  state.noGravity = false;
+  state.chaosPrev = null;
   state.mode = null;
   state.selected = null;
   state.hintIds = [];
@@ -472,10 +593,10 @@ function prepareRound() {
   // Tạo bàn (ẩn) để người chơi không xem trước khi đồng hồ chạy
   const { portrait } = measure();
   state.portrait = portrait;
-  state.board = Board.generateSmart(state.cfg.typeCount, logicalGravity());
+  state.board = Board.generateSmart(state.cfg.typeCount, simGravity());
   el.board.classList.add('hidden');
   buildBoard();
-  el.hudTime.textContent = C.ROUND_SECONDS;
+  el.hudTime.textContent = state.cfg.seconds;
   el.hudBar.style.setProperty('--p', '1');
   el.hudTimerBox.classList.remove('warn', 'danger');
   el.hudBar.classList.remove('warn', 'danger');
@@ -490,10 +611,34 @@ function showRoundIntro(ready) {
   const g = C.GRAVITY_LABELS[cfg.gravity];
   const sample = state.emojis.slice(0, 6).map((ch) => `<div class="mini">${ei(ch, '')}</div>`).join('');
   let helpHtml = '';
+  if (state.helpExpired) {
+    helpHtml += `<p class="note expired">${ei('⌛')} <b>${C.HELPS[state.helpExpired].name}</b> đã hết hạn vì không dùng trong ${C.HELP_ROUNDS} vòng.</p>`;
+  }
   if (state.help) {
     const h = C.HELPS[state.help];
-    helpHtml = `<div class="help-card">${ei(h.icon)}<div><h3>Trợ giúp vòng ${state.round}</h3><p><b>${h.name}</b><br>${h.desc}</p></div></div>
-      <p class="note">Trợ giúp chỉ dùng được trong vòng này.</p>`;
+    const left = helpRoundsLeft();
+    const fresh = state.helpFrom === state.round;
+    const shield = state.help === 'shield';
+    const heading = fresh ? `Trợ giúp vòng ${state.round}` : shield ? 'Khiên vẫn đang bật' : 'Trợ giúp còn giữ';
+    let note;
+    if (fresh && left <= 1) {
+      note = shield ? 'Khiên tự bảo vệ bạn trong vòng cuối này và cứu được 1 lần.' : 'Vòng cuối của game: dùng ngay trong vòng này nhé!';
+    } else if (fresh) {
+      note = shield
+        ? `Khiên tự bảo vệ bạn đến hết vòng ${state.helpUntil} và cứu được 1 lần.`
+        : `Giữ được ${C.HELP_ROUNDS} vòng: dùng lúc nào cũng được đến hết vòng ${state.helpUntil}, không dùng thì tự mất.`;
+    } else if (left <= 1) {
+      note = shield ? `Vòng cuối khiên còn bảo vệ bạn.` : `<b>Vòng cuối</b> để dùng: hết vòng ${state.round} là mất.`;
+    } else {
+      note = `Còn ${left} vòng (đến hết vòng ${state.helpUntil}).`;
+    }
+    helpHtml += `<div class="help-card${fresh ? '' : ' kept'}">${ei(h.icon)}<div><h3>${heading}</h3><p><b>${h.name}</b><br>${h.desc}</p></div></div>
+      <p class="note${!fresh && left <= 1 ? ' last' : ''}">${note}</p>`;
+  }
+  let chaosHtml = '';
+  if (cfg.gravity === 'chaos') {
+    const where = cfg.isBoss ? 'trái, phải, lên, xuống hoặc dồn về tâm' : 'trái, phải, lên hoặc xuống';
+    chaosHtml = `<div class="help-card chaos">${ei('🌀')}<div><h3>Vòng rối tung</h3><p>Sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên: ${where}. Không báo trước! Bù thêm ${C.MILESTONE_BONUS_SECONDS} giây.</p></div></div>`;
   }
   const title = cfg.isBoss ? 'Vòng Boss!' : `Vòng ${state.round}`;
   openModal(
@@ -503,9 +648,10 @@ function showRoundIntro(ready) {
      <div class="chips">
        ${cfg.isBoss ? `<span class="chip boss">${ei('🔥')} Boss · ${cfg.typeCount} loại</span>` : ''}
        <span class="chip">${g.icon} ${g.text}</span>
-       <span class="chip">${ei('⏱️')} ${C.ROUND_SECONDS} giây</span>
+       <span class="chip">${ei('⏱️')} ${cfg.seconds} giây</span>
        <span class="chip">${ei('🔀')} ${state.shuffles} lượt đổi</span>
      </div>
+     ${chaosHtml}
      ${helpHtml}
      <div class="actions"><button class="btn btn-primary btn-lg btn-block" id="btn-go">Bắt đầu</button></div>`,
     {
@@ -536,8 +682,18 @@ function beginRound() {
   setTimeout(() => el.board.classList.remove('enter'), 400);
   startTimer();
   renderHud();
-  if (state.help && state.help !== 'shield') {
-    toast(`${ei("🎁")} Trợ giúp: <b>${C.HELPS[state.help].name}</b> – bấm nút bên dưới`, "good", 2600);
+  if (state.help && !state.helpUsed) {
+    const h = C.HELPS[state.help];
+    const left = helpRoundsLeft();
+    if (state.help === 'shield') {
+      toast(`${ei('🛡️')} Khiên đang bảo vệ bạn · còn ${left} vòng`, 'good', 2600);
+    } else if (left <= 1 && state.helpFrom !== state.round) {
+      toast(`${ei('⌛')} Vòng cuối để dùng <b>${h.name}</b>!`, 'warn', 3000);
+    } else if (left <= 1) {
+      toast(`${ei('🎁')} Trợ giúp: <b>${h.name}</b> – bấm nút bên dưới`, 'good', 2600);
+    } else {
+      toast(`${ei('🎁')} <b>${h.name}</b> · còn ${left} vòng – bấm nút bên dưới`, 'good', 2600);
+    }
   }
 }
 
@@ -603,15 +759,15 @@ function onTileTap(id) {
   doMatch(a, pos, path, false);
 }
 
-function drawPath(points, free = false) {
+function drawPath(points, kind = '') {
   const t = state.tile;
   const pts = points.map((p) => {
     const { x, y } = cellCenter(p.r, p.c);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  g.innerHTML = `<polyline class="halo${free ? ' free' : ''}" points="${pts.join(' ')}" stroke-width="${(t * 0.2).toFixed(1)}"/>
-    <polyline class="core${free ? ' free' : ''}" points="${pts.join(' ')}" stroke-width="${(t * 0.1).toFixed(1)}"/>`;
+  g.innerHTML = `<polyline class="halo ${kind}" points="${pts.join(' ')}" stroke-width="${(t * 0.2).toFixed(1)}"/>
+    <polyline class="core ${kind}" points="${pts.join(' ')}" stroke-width="${(t * 0.1).toFixed(1)}"/>`;
   el.lines.appendChild(g);
   setTimeout(() => g.remove(), 450);
 }
@@ -631,17 +787,18 @@ function removeTileEls(ids, cls = 'gone') {
   for (const id of ids) {
     const n = tileEls.get(id);
     if (!n) continue;
-    n.classList.remove('sel', 'hint', 'xray');
+    n.classList.remove('sel', 'hint', 'xray', 'robot');
     n.classList.add(cls);
     tileEls.delete(id);
     setTimeout(() => n.remove(), 450);
   }
 }
 
-function doMatch(a, b, path, free) {
+// robot = true: robot ăn giúp; robot tự xử lý kẹt/hết bàn sau khi ăn đủ số cặp
+function doMatch(a, b, path, free, robot = false) {
   const ida = state.board.get(a.r, a.c).id;
   const idb = state.board.get(b.r, b.c).id;
-  drawPath(path, free);
+  drawPath(path, free ? 'free' : robot ? 'robot' : '');
   state.board.remove(a, b);
   setSelected(null);
   if (state.hintIds.includes(ida) || state.hintIds.includes(idb)) clearHint();
@@ -656,11 +813,12 @@ function doMatch(a, b, path, free) {
   S.play('match');
   S.buzz(10);
 
-  state.board.applyGravity(logicalGravity());
+  settleBoard();
   setTimeout(() => {
     if (state.status === 'playing') positionTiles();
   }, 120);
-  afterBoardChange();
+  if (robot) renderHud();
+  else afterBoardChange();
 }
 
 function afterBoardChange() {
@@ -686,6 +844,7 @@ function handleDeadlock() {
     doShuffle();
   } else if (state.shield) {
     state.shield = false;
+    state.helpUsed = true;
     toast(`${ei('🛡️')} Khiên đã cứu bạn: đổi vị trí miễn phí!`, 'good', 2600);
     S.play('power');
     doShuffle();
@@ -698,7 +857,7 @@ function handleDeadlock() {
 function doShuffle() {
   setSelected(null);
   clearHint();
-  state.board.smartShuffle(logicalGravity());
+  state.board.smartShuffle(simGravity());
   el.board.classList.add('shuffling');
   positionTiles();
   S.play('shuffle');
@@ -740,7 +899,7 @@ el.btnSound.addEventListener('click', () => {
 });
 
 el.btnHelp.addEventListener('click', () => {
-  if (state.status !== 'playing' || !state.help) return;
+  if (state.status !== 'playing' || !state.help || state.busy) return;
   const id = state.help;
   if (id === 'shield') {
     toast(`${ei('🛡️')} ${C.HELPS.shield.desc}`, 'good', 3200);
@@ -775,9 +934,50 @@ el.btnHelp.addEventListener('click', () => {
       setSelected(null);
       setMode('free');
       break;
+    case 'robot':
+      runRobot();
+      break;
+    case 'freeze':
+      state.helpUsed = true;
+      state.noGravity = true;
+      S.play('power');
+      toast(`${ei('🧱')} Đã tắt dồn quân đến hết vòng ${state.round}`, 'good', 2400);
+      break;
   }
   renderHud();
 });
+
+// Robot tự ăn: lần lượt chọn 1 cặp nối được, sáng lên rồi nối, mỗi cặp cách nhau một nhịp
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+async function runRobot() {
+  const board = state.board; // bỏ cuộc rồi chơi lại giữa chừng thì robot dừng, không ăn sang bàn mới
+  const alive = () => state.status === 'playing' && state.board === board;
+  state.helpUsed = true;
+  state.busy = true;
+  setSelected(null);
+  clearHint();
+  S.play('power');
+  renderHud();
+  let eaten = 0;
+  for (let i = 0; i < C.ROBOT_PAIRS; i++) {
+    await wait(i === 0 ? 200 : 300);
+    if (!alive()) return;
+    const m = state.board.findAnyMove(Math.random);
+    if (!m) break;
+    const ids = [state.board.get(m.a.r, m.a.c).id, state.board.get(m.b.r, m.b.c).id];
+    ids.forEach((id) => tileEls.get(id)?.classList.add('robot'));
+    await wait(280);
+    if (!alive()) return;
+    doMatch(m.a, m.b, m.path, false, true);
+    eaten++;
+    if (state.board.count() === 0) break;
+  }
+  await wait(260);
+  if (!alive()) return;
+  state.busy = false;
+  toast(`${ei('🤖')} Robot đã ăn giúp <b>${eaten} cặp</b>`, 'good', 2000);
+  afterBoardChange();
+}
 
 el.modeCancel.addEventListener('click', () => setMode(null));
 
@@ -826,7 +1026,7 @@ function useBomb(type, pos) {
   floatText(`+${pts}`, pos);
   S.play('bomb');
   S.buzz(40);
-  state.board.applyGravity(logicalGravity());
+  settleBoard();
   setTimeout(() => {
     if (state.status === 'playing') positionTiles();
   }, 260);
@@ -860,6 +1060,7 @@ function roundClear() {
        <div class="stat total"><span>Tổng điểm</span><b>${fmt(state.score)}</b></div>
      </div>
      <p class="note">${ei('🔀')} Lượt đổi vị trí: ${state.shuffles} → ${state.shuffles + 1} ở vòng sau</p>
+     ${keptHelpNote()}
      <div class="actions"><button class="btn btn-primary btn-lg btn-block" id="btn-next">Vòng ${state.round + 1}</button></div>`,
     {
       onMount(root) {
@@ -872,6 +1073,14 @@ function roundClear() {
       },
     }
   );
+}
+
+// Trợ giúp chưa dùng mà còn hạn thì báo được giữ sang vòng sau
+function keptHelpNote() {
+  const unused = state.help && (state.help === 'shield' ? state.shield : !state.helpUsed);
+  if (!unused || state.round >= state.helpUntil) return '';
+  const h = C.HELPS[state.help];
+  return `<p class="note">${ei(h.icon)} <b>${h.name}</b> được giữ sang vòng ${state.round + 1}</p>`;
 }
 
 function entryPayload(cleared) {
@@ -1082,5 +1291,8 @@ if (params.has('round') && ['localhost', '127.0.0.1'].includes(location.hostname
   }
 }
 
-// Xuất ra để kiểm thử
+// Xuất ra để kiểm thử (trên máy thì có thêm vài lệnh để thử nhanh)
 window.__noiEmoji = { state, C, THEMES };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  window.__noiEmoji.debug = { roundClear, prepareRound, renderHud };
+}
