@@ -2,14 +2,14 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141415" />
   <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Nối Emoji" />
-  <meta name="description" content="Nối các cặp emoji giống nhau qua 30 vòng, mỗi vòng 400 giây. Bạn qua được vòng mấy? Vào chơi và leo bảng xếp hạng nào!" />
+  <meta name="description" content="Nối các cặp emoji giống nhau qua 30 vòng, mỗi vòng 500 giây. Bạn qua được vòng mấy?" />
   <title>Nối Emoji</title>
 
   <!-- Ảnh và chữ hiện khi gửi link (iMessage, Messenger, Zalo, Facebook, X…).
@@ -19,16 +19,16 @@
   <meta property="og:locale" content="vi_VN" />
   <meta property="og:url" content="https://noi-emoji.pages.dev/" />
   <meta property="og:title" content="Nối Emoji – game nối hình 30 vòng" />
-  <meta property="og:description" content="Nối các cặp emoji giống nhau, mỗi vòng 400 giây. Bạn qua được vòng mấy? Vào chơi và leo bảng xếp hạng nào!" />
-  <meta property="og:image" content="https://noi-emoji.pages.dev/og-image.jpg" />
+  <meta property="og:description" content="Nối các cặp emoji giống nhau qua 30 vòng, mỗi vòng 500 giây. Bạn qua được vòng mấy?" />
+  <meta property="og:image" content="https://noi-emoji.pages.dev/og-image.jpg?v=3" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Nối Emoji – 6 ô emoji nhiều màu và nút Chơi ngay" />
+  <meta property="og:image:alt" content="Nối Emoji: 6 quân emoji, hai quân giống nhau ở hai đầu được nối bằng một đường xanh" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://noi-emoji.pages.dev/og-image.jpg" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>" />
+  <meta name="twitter:image" content="https://noi-emoji.pages.dev/og-image.jpg?v=3" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23141415'/><path d='M17 30V14h30v16' fill='none' stroke='%230a84ff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/><rect x='6' y='26' width='22' height='22' rx='6' fill='%232c2c30' stroke='%230a84ff' stroke-width='2.5'/><rect x='36' y='26' width='22' height='22' rx='6' fill='%232c2c30' stroke='%230a84ff' stroke-width='2.5'/><circle cx='17' cy='37' r='4.5' fill='%23ededed'/><circle cx='47' cy='37' r='4.5' fill='%23ededed'/></svg>" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -40,39 +40,24 @@
       <header class="brand">
         <div class="brand-tiles" id="brand-tiles" aria-hidden="true"></div>
         <h1>Nối Emoji</h1>
-        <p class="brand-sub">30 vòng · 144 quân · 400 giây mỗi vòng</p>
       </header>
 
       <form id="start-form" class="card start-card" autocomplete="off">
         <label for="player-name" class="field-label">Tên người chơi</label>
         <input id="player-name" name="name" type="text" maxlength="20" placeholder="Nhập tên của bạn"
           autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" required />
-        <p class="field-hint" id="name-hint">Máy sẽ nhớ tên cho lần sau.</p>
+        <p class="field-hint" id="name-hint">Máy sẽ nhớ tên cho lần sau</p>
         <button type="submit" class="btn btn-primary btn-lg" id="btn-play">Chơi ngay</button>
       </form>
 
       <section class="card lb-card" aria-labelledby="lb-title">
         <div class="lb-head">
-          <h2 id="lb-title"><span class="ei-wrap" data-emoji="🏆"></span> Top 10</h2>
+          <h2 id="lb-title">Top 10</h2>
           <span class="lb-status" id="lb-status-start"></span>
         </div>
         <ol class="lb" id="lb-start"></ol>
       </section>
 
-      <details class="card rules">
-        <summary>Cách chơi</summary>
-        <ul>
-          <li>Chạm 2 emoji giống nhau để nối. Đường nối có tối đa <b>3 đoạn thẳng</b> (gấp khúc 2 lần), không đi xuyên qua quân khác, được đi vòng ra ngoài viền bàn.</li>
-          <li>Có <b>30 vòng</b>, mỗi vòng <b>144 quân</b> và <b>400 giây</b>. Hết giờ là thua. Không có tạm dừng.</li>
-          <li>Từ vòng 2, các quân sẽ <b>dồn</b> theo hướng ghi trên màn hình sau mỗi lần ăn.</li>
-          <li><b>Vòng rối tung</b> (5, 10, 15, 20, 25, 30): mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên, không báo trước. Bù thêm 30 giây (430 giây).</li>
-          <li><b>Gợi ý:</b> 1 lần mỗi vòng, miễn phí.</li>
-          <li><b>Đổi vị trí:</b> vòng 1 có 5 lượt, mỗi vòng sau +1, lượt chưa dùng được giữ lại. Hết nước đi thì game tự đổi và trừ 1 lượt. Bàn kẹt mà hết lượt đổi là thua.</li>
-          <li><b>Trợ giúp đặc biệt:</b> ở vòng 5, 10, 15, 20, 25, 30 bạn nhận ngẫu nhiên 1 trong 7 trợ giúp (+60 giây, Bom emoji, Khiên, Soi bàn, Nối tự do, Robot tự ăn, Tắt dồn quân), không trùng trong cùng 1 ván. Giữ được <b>3 vòng</b> (tính cả vòng nhận), không dùng thì tự mất.</li>
-          <li><b>Điểm:</b> mỗi cặp được 10 × số vòng. Xong sớm được thêm 2 điểm cho mỗi giây còn dư.</li>
-          <li>Vòng 30 là <b>vòng boss</b>. Vượt qua là phá đảo!</li>
-        </ul>
-      </details>
 
       <p class="credit">Hình emoji: Apple · nguồn emoji-datasource (chỉ dùng phi thương mại)</p>
       <p class="signature" title="Game của Kalvin"><span>Kalvin</span></p>
@@ -82,13 +67,13 @@
   <!-- MÀN HÌNH CHƠI -->
   <section id="screen-game" class="screen screen-game" aria-label="Bàn chơi">
     <header class="hud">
-      <button class="icon-btn" id="btn-quit" type="button" aria-label="Bỏ cuộc">✕</button>
+      <button class="icon-btn" id="btn-quit" type="button" aria-label="Bỏ cuộc"><span data-icon="x"></span></button>
       <div class="hud-round">
         <div class="hud-round-num">Vòng <b id="hud-round">1</b><span>/30</span></div>
         <div class="hud-sub" id="hud-theme"></div>
       </div>
       <div class="hud-timer" id="hud-timer-box" role="timer" aria-label="Số giây còn lại">
-        <span class="hud-time"><b id="hud-time">400</b><small>giây</small></span>
+        <span class="hud-time"><b id="hud-time">500</b><small>giây</small></span>
       </div>
       <div class="hud-score">
         <span class="hud-label">Điểm</span>
@@ -111,22 +96,22 @@
 
     <nav class="toolbar" aria-label="Công cụ">
       <button class="tool" id="btn-hint" type="button">
-        <span class="tool-ico" data-emoji="💡"></span>
+        <span class="tool-ico" data-icon="lightbulb"></span>
         <span class="tool-label">Gợi ý</span>
         <span class="badge" id="hint-count">1</span>
       </button>
       <button class="tool" id="btn-shuffle" type="button">
-        <span class="tool-ico" data-emoji="🔀"></span>
+        <span class="tool-ico" data-icon="shuffle"></span>
         <span class="tool-label">Đổi vị trí</span>
         <span class="badge" id="shuffle-count">5</span>
       </button>
       <button class="tool tool-help" id="btn-help" type="button">
-        <span class="tool-ico" id="help-ico" data-emoji="🎁"></span>
+        <span class="tool-ico" id="help-ico" data-icon="gift"></span>
         <span class="tool-label" id="help-label">Trợ giúp</span>
         <span class="badge help-left" id="help-left" hidden></span>
       </button>
       <button class="tool" id="btn-sound" type="button" aria-label="Bật/tắt âm thanh">
-        <span class="tool-ico" id="sound-ico" data-emoji="🔊"></span>
+        <span class="tool-ico" id="sound-ico" data-icon="volume"></span>
         <span class="tool-label" id="sound-label">Âm thanh</span>
       </button>
     </nav>

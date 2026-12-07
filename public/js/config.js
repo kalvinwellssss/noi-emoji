@@ -1,8 +1,8 @@
 import { THEMES } from './emoji-data.js';
 
 export const TOTAL_ROUNDS = 30;
-export const ROUND_SECONDS = 400; // 400 giây mỗi vòng, đếm ngược theo giây
-export const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây: 430 giây
+export const ROUND_SECONDS = 500; // 500 giây mỗi vòng, đếm ngược theo giây
+export const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây: 530 giây
 export const START_SHUFFLES = 5; // vòng 1 có 5 lượt đổi, mỗi vòng sau +1 (cộng dồn)
 export const HINTS_PER_ROUND = 1;
 export const MILESTONES = [5, 10, 15, 20, 25, 30];
@@ -18,35 +18,35 @@ export const HELPS = {
     id: 'time',
     icon: '⏱️',
     name: '+60 giây',
-    desc: 'Cộng ngay 60 giây vào đồng hồ.',
+    desc: 'Cộng ngay 60 giây vào đồng hồ',
     action: 'Bấm để cộng 60 giây',
   },
   bomb: {
     id: 'bomb',
     icon: '💣',
     name: 'Bom emoji',
-    desc: 'Chạm vào 1 emoji: toàn bộ emoji cùng loại trên bàn nổ tung.',
+    desc: 'Chạm vào 1 emoji: toàn bộ emoji cùng loại trên bàn nổ tung',
     action: 'Bấm rồi chạm vào 1 emoji',
   },
   shield: {
     id: 'shield',
     icon: '🛡️',
     name: 'Khiên',
-    desc: 'Tự bật suốt 3 vòng: cứu bạn 1 lần khi hết giờ (+60 giây) hoặc khi bàn kẹt mà hết lượt đổi (đổi miễn phí).',
+    desc: 'Tự bật suốt 3 vòng: cứu bạn 1 lần khi hết giờ (+60 giây) hoặc khi bàn kẹt mà hết lượt đổi (đổi miễn phí)',
     action: 'Đang bảo vệ bạn',
   },
   xray: {
     id: 'xray',
     icon: '🔍',
     name: 'Soi bàn',
-    desc: 'Sáng lên mọi quân đang nối được trong 5 giây.',
+    desc: 'Sáng lên mọi quân đang nối được trong 5 giây',
     action: 'Bấm để soi 5 giây',
   },
   free: {
     id: 'free',
     icon: '🎯',
     name: 'Nối tự do',
-    desc: 'Chọn 2 emoji giống nhau bất kỳ, ăn luôn mà không cần đường nối.',
+    desc: 'Chọn 2 emoji giống nhau bất kỳ, ăn luôn mà không cần đường nối',
     action: 'Bấm rồi chọn 2 emoji giống nhau',
   },
   robot: {
@@ -62,7 +62,7 @@ export const HELPS = {
     icon: '🧱',
     name: 'Tắt dồn quân',
     short: 'Tắt dồn',
-    desc: 'Bàn ngừng dồn quân đến hết vòng đang chơi: ăn cặp nào, các quân khác đứng yên tại chỗ.',
+    desc: 'Bàn ngừng dồn quân đến hết vòng đang chơi: ăn cặp nào, các quân khác đứng yên tại chỗ',
     action: 'Bấm để tắt dồn quân',
   },
 };
@@ -70,17 +70,17 @@ export const HELP_IDS = Object.keys(HELPS);
 
 // Hướng dồn quân theo màn hình người chơi nhìn thấy
 export const GRAVITY_LABELS = {
-  none: { icon: '⏸️', text: 'Bàn đứng yên' },
-  down: { icon: '⬇️', text: 'Dồn xuống' },
-  up: { icon: '⬆️', text: 'Dồn lên' },
-  left: { icon: '⬅️', text: 'Dồn sang trái' },
-  right: { icon: '➡️', text: 'Dồn sang phải' },
-  centerH: { icon: '↔️', text: 'Dồn vào giữa (ngang)' },
-  outH: { icon: '↔️', text: 'Tách sang hai bên' },
-  centerV: { icon: '↕️', text: 'Dồn vào giữa (dọc)' },
-  outV: { icon: '↕️', text: 'Tách lên trên – xuống dưới' },
-  center: { icon: '🎯', text: 'Dồn về tâm' },
-  chaos: { icon: '🌀', text: 'Rối tung' },
+  none: { icon: 'pause', text: 'Bàn đứng yên' },
+  down: { icon: 'arrow-down', text: 'Dồn xuống' },
+  up: { icon: 'arrow-up', text: 'Dồn lên' },
+  left: { icon: 'arrow-left', text: 'Dồn sang trái' },
+  right: { icon: 'arrow-right', text: 'Dồn sang phải' },
+  centerH: { icon: 'fold-h', text: 'Dồn vào giữa (ngang)' },
+  outH: { icon: 'unfold-h', text: 'Tách sang hai bên' },
+  centerV: { icon: 'fold-v', text: 'Dồn vào giữa (dọc)' },
+  outV: { icon: 'unfold-v', text: 'Tách lên trên – xuống dưới' },
+  center: { icon: 'shrink', text: 'Dồn về tâm' },
+  chaos: { icon: 'tornado', text: 'Rối tung' },
 };
 
 const SIMPLE = ['down', 'up', 'left', 'right'];

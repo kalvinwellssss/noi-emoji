@@ -4,6 +4,7 @@ import { emojiUrl, THEMES } from './emoji-data.js';
 import * as S from './sound.js';
 import * as LB from './leaderboard.js';
 import { createBackdrop } from './backdrop.js';
+import { icon } from './icons.js';
 
 // ---------------------------------------------------------------- tiện ích
 const $ = (sel) => document.querySelector(sel);
@@ -33,6 +34,9 @@ document.addEventListener(
 function fillEmojiSlots(root = document) {
   root.querySelectorAll('[data-emoji]').forEach((el) => {
     el.innerHTML = ei(el.dataset.emoji);
+  });
+  root.querySelectorAll('[data-icon]').forEach((el) => {
+    el.innerHTML = icon(el.dataset.icon);
   });
 }
 
@@ -123,81 +127,131 @@ function showScreen(name) {
   backdrop ??= createBackdrop(el.bgCanvas);
   if (name === 'start') backdrop.start();
   else backdrop.stop();
-  // Vào màn chơi: khoá zoom và thu về 100% nếu đang phóng to; về trang chủ: mở lại zoom
-  setZoomLock(name === 'game');
-  if (name === 'game') snapZoomBack();
-}
-
-// Màu của chủ đề vòng hiện tại: dùng cho nền màn chơi, viền bàn, số vòng, hộp thoại
-function applyTheme(theme) {
-  const root = document.documentElement.style;
-  root.setProperty('--accent-rgb', theme.rgb);
-  root.setProperty('--accent2-rgb', theme.rgb2);
+  window.scrollTo(0, 0); // bỏ phần trang bị đẩy lên khi bàn phím vừa đóng
 }
 
 // ---------------------------------------------------------------- chống zoom (điện thoại, iPad)
-// Trang chủ: vẫn cho phóng to bằng 2 ngón để đọc chữ (CSS chỉ tắt "chạm 2 lần để zoom").
-// Màn chơi và hộp thoại: khoá zoom hoàn toàn. Nếu trang lỡ đang phóng to (zoom từ trang chủ,
-// xoay máy, hoặc Safari bỏ qua CSS) thì tự thu về 100%, để thanh Gợi ý / Đổi vị trí / Trợ giúp
-// luôn nằm trong màn hình.
+// Điện thoại và iPad: không zoom ở đâu cả (trang chủ, màn chơi, hộp thoại). Máy tính giữ nguyên.
+// 1. Thẻ viewport khoá tỉ lệ 100%: đủ cho Chrome Android, trình duyệt trong Zalo / Messenger /
+//    Facebook, web đã thêm ra màn hình chính, và giúp Safari không tự phóng to khi gõ tên.
+// 2. Safari trên iPhone/iPad vẫn cho kéo 2 ngón bất chấp thẻ viewport, nên chặn thêm bằng CSS
+//    (touch-action trong style.css) và bằng các sự kiện chạm bên dưới.
+// 3. Phòng hờ: nếu trang vẫn lỡ bị phóng to (vd. máy bật "Luôn cho phép zoom" trong Trợ năng),
+//    game tự thu về khi được, đồng thời tạm mở lại kéo 2 ngón và nhắc người chơi chụm tay để
+//    thu nhỏ. Như vậy không bao giờ bị kẹt ở trạng thái phóng to.
 const viewportMeta = document.querySelector('meta[name="viewport"]');
-const VIEWPORT_FREE = viewportMeta?.content ?? '';
-const VIEWPORT_LOCKED = `${VIEWPORT_FREE}, maximum-scale=1`;
-const inPlay = () => el.game.classList.contains('active') || !el.overlay.hidden;
+const VIEWPORT = viewportMeta?.content ?? '';
+const VIEWPORT_UNLOCKED = 'width=device-width, initial-scale=1, viewport-fit=cover';
 const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+// Có màn cảm ứng (điện thoại, iPad kể cả khi Safari giả làm máy Mac). Máy Mac không có.
+const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+// Thiết bị điều khiển chính bằng tay (điện thoại, máy tính bảng), không phải laptop cảm ứng
+const touchFirst = hasTouch && matchMedia('(pointer: coarse)').matches;
 
-function setZoomLock(lock) {
-  if (!viewportMeta) return;
-  const want = lock ? VIEWPORT_LOCKED : VIEWPORT_FREE;
-  if (viewportMeta.content !== want) viewportMeta.content = want;
-}
-
-// Đổi qua lại thẻ viewport buộc trình duyệt tính lại tỉ lệ, nhờ vậy trang thu về 100%
-function snapZoomBack(retry = true) {
+// Ghi lại thẻ viewport buộc trình duyệt tính lại tỉ lệ: nơi nào tôn trọng khoá zoom thì thu về 100%
+function snapZoomBack() {
   if (!viewportMeta || !isZoomed()) return;
-  viewportMeta.content = VIEWPORT_FREE;
+  viewportMeta.content = VIEWPORT_UNLOCKED;
   requestAnimationFrame(() => {
-    viewportMeta.content = VIEWPORT_LOCKED;
-    if (retry) setTimeout(() => inPlay() && snapZoomBack(false), 400); // một số bản Safari cần thêm một nhịp
+    viewportMeta.content = VIEWPORT;
   });
 }
 
-// Trang bị phóng to giữa lúc chơi: đợi cử chỉ kết thúc rồi thu về
-let zoomTimer = 0;
-window.visualViewport?.addEventListener('resize', () => {
-  if (!inPlay()) return;
-  clearTimeout(zoomTimer);
-  zoomTimer = setTimeout(snapZoomBack, 300);
-});
-
-// Safari (iPhone, iPad) có sự kiện riêng cho cử chỉ 2 ngón: chặn khi đang chơi
-const blockGesture = (e) => {
-  if (inPlay()) e.preventDefault();
-};
-for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
-  document.addEventListener(type, blockGesture, { passive: false });
+// Lời nhắc nằm trong phần đang nhìn thấy của màn hình, cỡ chữ bình thường dù trang đang phóng to
+let zoomHintEl = null;
+function placeZoomHint() {
+  const vv = window.visualViewport;
+  if (!zoomHintEl || !vv) return;
+  const x = vv.offsetLeft + vv.width / 2;
+  const y = vv.offsetTop + vv.height - 16 / vv.scale;
+  zoomHintEl.style.transform = `translate(${x}px, ${y}px) scale(${1 / vv.scale}) translate(-50%, -100%)`;
+}
+function showZoomHint(show) {
+  if (!show) {
+    zoomHintEl?.remove();
+    zoomHintEl = null;
+    return;
+  }
+  if (!zoomHintEl) {
+    zoomHintEl = document.createElement('div');
+    zoomHintEl.className = 'zoom-hint';
+    zoomHintEl.setAttribute('role', 'status');
+    zoomHintEl.innerHTML = `${icon('minimize')} Chụm 2 ngón tay để thu nhỏ về 100%`;
+    document.body.appendChild(zoomHintEl);
+  }
+  placeZoomHint();
 }
 
-// Phòng khi Safari bỏ qua touch-action (iOS đời cũ): lần chạm thứ 2 quá nhanh ở chỗ không phải
-// nút bấm thì không cho trình duyệt hiểu là "chạm 2 lần để zoom". Nút bấm không bị chặn để
-// "click" vẫn chạy; quân cờ chọn bằng pointerdown nên cũng không bị ảnh hưởng.
-let lastTouchEnd = -Infinity;
-document.addEventListener(
-  'touchend',
-  (e) => {
-    const quick = e.timeStamp - lastTouchEnd < 350;
-    lastTouchEnd = e.timeStamp;
-    if (quick && inPlay() && e.cancelable && !e.target.closest?.('button, input, a, label')) e.preventDefault();
-  },
-  { passive: false }
-);
+let zoomTimer = 0;
+function onViewportChange() {
+  const zoomed = isZoomed();
+  document.documentElement.classList.toggle('zoomed', zoomed); // CSS tạm mở lại kéo 2 ngón
+  clearTimeout(zoomTimer);
+  if (!zoomed) {
+    showZoomHint(false);
+    return;
+  }
+  placeZoomHint();
+  // Đợi tay buông hẳn rồi mới thử thu về; vẫn còn phóng to thì hiện lời nhắc
+  zoomTimer = setTimeout(() => {
+    snapZoomBack();
+    setTimeout(() => showZoomHint(isZoomed()), 450);
+  }, 350);
+}
+window.visualViewport?.addEventListener('resize', onViewportChange);
+window.visualViewport?.addEventListener('scroll', placeZoomHint);
+
+if (hasTouch) {
+  // Chỉ chặn khi đang ở 100%; đang bị phóng to thì để người chơi tự thu nhỏ
+  const block = (e) => {
+    if (e.cancelable && !isZoomed()) e.preventDefault();
+  };
+  // Safari (iPhone, iPad, cả trackpad của iPad): cử chỉ 2 ngón
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, block, { passive: false });
+  }
+  // Mọi trình duyệt: 2 ngón trở lên cùng di chuyển trên màn hình
+  document.addEventListener('touchmove', (e) => e.touches.length > 1 && block(e), { passive: false });
+  // Phòng khi trình duyệt bỏ qua touch-action: lần chạm thứ 2 quá nhanh ở chỗ không phải nút bấm
+  // hay ô nhập thì không cho hiểu là "chạm 2 lần để zoom". Nút bấm vẫn bấm nhanh liên tiếp được
+  // (đã có touch-action), quân cờ chọn bằng pointerdown nên không bị ảnh hưởng.
+  let lastTouchEnd = -Infinity;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      const quick = e.timeStamp - lastTouchEnd < 350;
+      lastTouchEnd = e.timeStamp;
+      if (quick && !e.target.closest?.('button, input, textarea, select, a, label')) block(e);
+    },
+    { passive: false }
+  );
+  // Máy tính bảng gắn bàn phím có trackpad (Android): Ctrl + lăn là zoom
+  if (touchFirst) document.addEventListener('wheel', (e) => e.ctrlKey && block(e), { passive: false });
+  // Bàn phím ảo đóng lại mà trang vẫn bị đẩy lên (iPhone): kéo về chỗ cũ
+  document.addEventListener('focusout', (e) => {
+    if (!e.target.matches?.('input, textarea')) return;
+    setTimeout(() => {
+      if (!document.activeElement?.matches?.('input, textarea')) window.scrollTo(0, 0);
+    }, 80);
+  });
+}
 
 function openModal(html, { onMount } = {}) {
   el.sheet.innerHTML = html;
   el.overlay.hidden = false;
   el.sheet.scrollTop = 0;
   onMount?.(el.sheet);
+  fitActions();
 }
+// Hộp thoại dài hơn màn hình (điện thoại cầm ngang, có bảng xếp hạng): ghim hàng nút ở đáy
+// để không phải cuộn mới bấm được. Hộp thoại ngắn thì để nút nằm tự nhiên.
+function fitActions() {
+  const row = el.sheet.querySelector(':scope > .actions:last-child');
+  if (!row || el.overlay.hidden) return;
+  row.classList.remove('sticky');
+  row.classList.toggle('sticky', el.sheet.scrollHeight > el.sheet.clientHeight + 1);
+}
+new ResizeObserver(fitActions).observe(el.sheet);
 function closeModal() {
   el.overlay.hidden = true;
   el.sheet.innerHTML = '';
@@ -215,21 +269,27 @@ function toast(html, kind = '', life = 2200) {
 
 // ---------------------------------------------------------------- bảng xếp hạng
 function lbRows(entries, highlightId = null) {
-  if (!entries.length) return `<li class="lb-empty">Chưa có ai trên bảng. Hãy là người đầu tiên!</li>`;
-  const medals = ['🥇', '🥈', '🥉'];
+  if (!entries.length) return `<li class="lb-empty">Chưa có điểm nào. Ván đầu tiên sẽ đứng hạng 1</li>`;
   return entries
     .map((e, i) => {
       const mine = highlightId != null ? String(e.id) === String(highlightId) : LB.isMine(e);
-      const rank = i < 3 ? ei(medals[i]) : i + 1;
+      const rank = i < 3 ? honorMedal(i) : i + 1;
       const crown = e.cleared ? ei('👑') : '';
-      return `<li class="lb-row${mine ? ' mine' : ''}">
+      return `<li class="lb-row${mine ? ' mine' : ''}${i < 3 ? ` top top${i + 1}` : ''}">
         <span class="lb-rank">${rank}</span>
         <span class="lb-name">${esc(e.name)}${crown}</span>
-        <span class="lb-round">V${e.round}</span>
         <span class="lb-score">${fmt(e.score)}</span>
       </li>`;
     })
     .join('');
+}
+
+// Vinh danh 3 người dẫn đầu: hạng 1 đội vương miện nhún nhảy, hào quang xoay phía sau;
+// hạng 2 và 3 có sao lấp lánh quanh huy chương.
+function honorMedal(i) {
+  if (i === 0) return `<span class="medal">${ei('👑', 'crown')}<i class="halo"></i>${ei('🥇')}</span>`;
+  const sparks = '<i class="spark"></i><i class="spark"></i><i class="spark"></i>';
+  return `<span class="medal">${ei(i === 1 ? '🥈' : '🥉')}${sparks}</span>`;
 }
 
 function lbStatusText() {
@@ -238,10 +298,17 @@ function lbStatusText() {
     : { text: 'Lưu trên máy này', cls: 'lb-status' };
 }
 
+const lbDrawn = new WeakMap(); // bảng đang hiện -> nội dung đã vẽ
+
 function bindLeaderboard(listEl, statusEl, highlightId = null) {
   LB.startPolling((entries) => {
     if (!listEl.isConnected) return;
-    listEl.innerHTML = lbRows(entries, highlightId);
+    // Bảng tự làm mới mỗi 5 giây: chỉ vẽ lại khi có thay đổi, để hiệu ứng vinh danh chạy liền mạch
+    const html = lbRows(entries, highlightId);
+    if (lbDrawn.get(listEl) !== html) {
+      listEl.innerHTML = html;
+      lbDrawn.set(listEl, html);
+    }
     if (statusEl) {
       const s = lbStatusText();
       statusEl.textContent = s.text;
@@ -253,18 +320,20 @@ function bindLeaderboard(listEl, statusEl, highlightId = null) {
 // ---------------------------------------------------------------- màn hình chính
 function initStart() {
   fillEmojiSlots();
-  el.brandTiles.innerHTML = THEMES.map(
-    (t) => `<div class="mini" style="--rgb: ${t.rgb}">${ei(t.icon, '')}</div>`
-  ).join('');
+  // Logo: 6 quân, 2 quân giống nhau ở hai đầu được nối bằng đường gấp khúc như khi ăn cặp
+  const brand = [...THEMES.slice(0, 5).map((t) => t.icon), THEMES[0].icon];
+  el.brandTiles.innerHTML =
+    brand.map((ch, i) => `<div class="mini${i === 0 || i === 5 ? ' pair' : ''}">${ei(ch, '')}</div>`).join('') +
+    '<i class="brand-link" aria-hidden="true"></i>';
   el.name.value = localStorage.getItem(NAME_KEY) || '';
-  if (el.name.value) el.nameHint.textContent = 'Chào mừng trở lại! Bạn có thể đổi tên ở đây.';
+  if (el.name.value) el.nameHint.textContent = 'Máy đã nhớ tên của bạn, sửa ở đây nếu muốn đổi';
   renderSoundBtn();
 
   el.form.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = el.name.value.replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!name) {
-      el.nameHint.textContent = 'Bạn cần nhập tên để lên bảng xếp hạng.';
+      el.nameHint.textContent = 'Nhập tên để lên bảng xếp hạng';
       el.nameHint.classList.add('err');
       el.name.focus();
       return;
@@ -395,14 +464,14 @@ function renderHud() {
   const g = C.GRAVITY_LABELS[state.cfg.gravity];
   let chips;
   if (state.noGravity) {
-    chips = `<span class="chip freeze">${ei('🧱')} Đã tắt dồn quân</span>`;
+    chips = `<span class="chip">${ei(C.HELPS.freeze.icon)} Đã tắt dồn quân</span>`;
   } else if (state.cfg.gravity === 'chaos') {
-    const last = state.chaosPrev ? ` · vừa ${C.GRAVITY_LABELS[state.chaosPrev].icon}` : '';
-    chips = `<span class="chip chaos">${g.icon} ${g.text}${last}</span>`;
+    const last = state.chaosPrev ? `<span class="chip-sep">vừa</span>${icon(C.GRAVITY_LABELS[state.chaosPrev].icon)}` : '';
+    chips = `<span class="chip">${icon(g.icon)} ${g.text}${last}</span>`;
   } else {
-    chips = `<span class="chip">${g.icon} ${g.text}</span>`;
+    chips = `<span class="chip">${icon(g.icon)} ${g.text}</span>`;
   }
-  if (state.shield) chips += `<span class="chip shield">${ei('🛡️')} Khiên đang bật</span>`;
+  if (state.shield) chips += `<span class="chip on">${ei(C.HELPS.shield.icon)} Khiên đang bật</span>`;
   el.hudGravity.innerHTML = chips;
 
   el.hintCount.textContent = state.hintsLeft;
@@ -422,7 +491,7 @@ function renderHelpBtn() {
   el.helpLeft.hidden = true;
   if (!state.help) {
     const next = C.MILESTONES.find((m) => m > state.round);
-    el.helpIco.innerHTML = ei('🎁');
+    el.helpIco.innerHTML = icon('gift');
     el.helpLabel.textContent = next ? `Vòng ${next}` : 'Trợ giúp';
     b.disabled = true;
     return;
@@ -462,7 +531,7 @@ function renderHelpBtn() {
 
 function renderSoundBtn() {
   const m = S.isMuted();
-  el.soundIco.innerHTML = ei(m ? '🔇' : '🔊');
+  el.soundIco.innerHTML = icon(m ? 'mute' : 'volume');
   el.soundLabel.textContent = m ? 'Đang tắt' : 'Âm thanh';
 }
 
@@ -498,7 +567,7 @@ function tick() {
       state.helpUsed = true;
       state.endTime = Date.now() + 60_000;
       S.play('power');
-      toast(`${ei('🛡️')} Khiên đã cứu bạn: <b>+60 giây</b>!`, 'good', 2600);
+      toast(`${ei(C.HELPS.shield.icon)} Khiên đã cứu bạn: <b>+60 giây</b>`, 'good', 2600);
       renderHud();
     } else {
       gameOver('timeout');
@@ -564,7 +633,6 @@ function prepareRound() {
   stopTimer();
   state.status = 'intro';
   state.cfg = C.roundConfig(state.round);
-  applyTheme(state.cfg.theme);
   state.emojis = shuffleArray([...state.cfg.theme.emojis]).slice(0, state.cfg.typeCount);
   state.hintsLeft = C.HINTS_PER_ROUND;
   // Trợ giúp: đã dùng thì bỏ; quá hạn mà chưa dùng thì mất (báo ở hộp thoại đầu vòng)
@@ -612,7 +680,7 @@ function showRoundIntro(ready) {
   const sample = state.emojis.slice(0, 6).map((ch) => `<div class="mini">${ei(ch, '')}</div>`).join('');
   let helpHtml = '';
   if (state.helpExpired) {
-    helpHtml += `<p class="note expired">${ei('⌛')} <b>${C.HELPS[state.helpExpired].name}</b> đã hết hạn vì không dùng trong ${C.HELP_ROUNDS} vòng.</p>`;
+    helpHtml += `<p class="note expired">${icon('hourglass')} <b>${C.HELPS[state.helpExpired].name}</b> đã hết hạn vì không dùng trong ${C.HELP_ROUNDS} vòng</p>`;
   }
   if (state.help) {
     const h = C.HELPS[state.help];
@@ -622,34 +690,34 @@ function showRoundIntro(ready) {
     const heading = fresh ? `Trợ giúp vòng ${state.round}` : shield ? 'Khiên vẫn đang bật' : 'Trợ giúp còn giữ';
     let note;
     if (fresh && left <= 1) {
-      note = shield ? 'Khiên tự bảo vệ bạn trong vòng cuối này và cứu được 1 lần.' : 'Vòng cuối của game: dùng ngay trong vòng này nhé!';
+      note = shield ? 'Khiên tự bảo vệ bạn trong vòng cuối này và cứu được 1 lần' : 'Vòng cuối của game, hãy dùng ngay trong vòng này';
     } else if (fresh) {
       note = shield
-        ? `Khiên tự bảo vệ bạn đến hết vòng ${state.helpUntil} và cứu được 1 lần.`
-        : `Giữ được ${C.HELP_ROUNDS} vòng: dùng lúc nào cũng được đến hết vòng ${state.helpUntil}, không dùng thì tự mất.`;
+        ? `Khiên tự bảo vệ bạn đến hết vòng ${state.helpUntil} và cứu được 1 lần`
+        : `Giữ được ${C.HELP_ROUNDS} vòng: dùng lúc nào cũng được đến hết vòng ${state.helpUntil}, không dùng thì tự mất`;
     } else if (left <= 1) {
-      note = shield ? `Vòng cuối khiên còn bảo vệ bạn.` : `<b>Vòng cuối</b> để dùng: hết vòng ${state.round} là mất.`;
+      note = shield ? `Vòng cuối khiên còn bảo vệ bạn` : `<b>Vòng cuối</b> để dùng: hết vòng ${state.round} là mất`;
     } else {
-      note = `Còn ${left} vòng (đến hết vòng ${state.helpUntil}).`;
+      note = `Còn ${left} vòng (đến hết vòng ${state.helpUntil})`;
     }
-    helpHtml += `<div class="help-card${fresh ? '' : ' kept'}">${ei(h.icon)}<div><h3>${heading}</h3><p><b>${h.name}</b><br>${h.desc}</p></div></div>
+    helpHtml += `<div class="help-card"><span class="help-tile">${ei(h.icon)}</span><div><h3>${heading}</h3><p><b>${h.name}</b><br>${h.desc}</p></div></div>
       <p class="note${!fresh && left <= 1 ? ' last' : ''}">${note}</p>`;
   }
   let chaosHtml = '';
   if (cfg.gravity === 'chaos') {
     const where = cfg.isBoss ? 'trái, phải, lên, xuống hoặc dồn về tâm' : 'trái, phải, lên hoặc xuống';
-    chaosHtml = `<div class="help-card chaos">${ei('🌀')}<div><h3>Vòng rối tung</h3><p>Sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên: ${where}. Không báo trước! Bù thêm ${C.MILESTONE_BONUS_SECONDS} giây.</p></div></div>`;
+    chaosHtml = `<div class="help-card chaos"><span class="help-tile">${icon('tornado')}</span><div><h3>Vòng rối tung</h3><p>Sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên: ${where}. Không báo trước. Bù thêm ${C.MILESTONE_BONUS_SECONDS} giây.</p></div></div>`;
   }
-  const title = cfg.isBoss ? 'Vòng Boss!' : `Vòng ${state.round}`;
+  const title = cfg.isBoss ? 'Vòng boss' : `Vòng ${state.round}`;
   openModal(
     `<h2>${title}</h2>
-     <p class="sub">${cfg.isBoss ? 'Vòng cuối – vượt qua là phá đảo!' : `${cfg.theme.name} · ${cfg.typeCount} loại emoji`}</p>
+     <p class="sub">${cfg.isBoss ? 'Vòng cuối, vượt qua là phá đảo' : `${cfg.theme.name} · ${cfg.typeCount} loại emoji`}</p>
      <div class="theme-row">${sample}</div>
      <div class="chips">
-       ${cfg.isBoss ? `<span class="chip boss">${ei('🔥')} Boss · ${cfg.typeCount} loại</span>` : ''}
-       <span class="chip">${g.icon} ${g.text}</span>
-       <span class="chip">${ei('⏱️')} ${cfg.seconds} giây</span>
-       <span class="chip">${ei('🔀')} ${state.shuffles} lượt đổi</span>
+       ${cfg.isBoss ? `<span class="chip boss">Boss · ${cfg.typeCount} loại</span>` : ''}
+       <span class="chip">${icon(g.icon)} ${g.text}</span>
+       <span class="chip">${icon('timer')} ${cfg.seconds} giây</span>
+       <span class="chip">${icon('shuffle')} ${state.shuffles} lượt đổi</span>
      </div>
      ${chaosHtml}
      ${helpHtml}
@@ -686,13 +754,13 @@ function beginRound() {
     const h = C.HELPS[state.help];
     const left = helpRoundsLeft();
     if (state.help === 'shield') {
-      toast(`${ei('🛡️')} Khiên đang bảo vệ bạn · còn ${left} vòng`, 'good', 2600);
+      toast(`${ei(C.HELPS.shield.icon)} Khiên đang bảo vệ bạn · còn ${left} vòng`, 'good', 2600);
     } else if (left <= 1 && state.helpFrom !== state.round) {
-      toast(`${ei('⌛')} Vòng cuối để dùng <b>${h.name}</b>!`, 'warn', 3000);
+      toast(`${ei(h.icon)} Vòng cuối để dùng <b>${h.name}</b>`, 'warn', 3000);
     } else if (left <= 1) {
-      toast(`${ei('🎁')} Trợ giúp: <b>${h.name}</b> – bấm nút bên dưới`, 'good', 2600);
+      toast(`${ei(h.icon)} Trợ giúp: <b>${h.name}</b> – bấm nút bên dưới`, 'good', 2600);
     } else {
-      toast(`${ei('🎁')} <b>${h.name}</b> · còn ${left} vòng – bấm nút bên dưới`, 'good', 2600);
+      toast(`${ei(h.icon)} <b>${h.name}</b> · còn ${left} vòng – bấm nút bên dưới`, 'good', 2600);
     }
   }
 }
@@ -840,12 +908,12 @@ function handleDeadlock() {
   if (state.status !== 'playing' || state.board.findAnyMove()) return;
   if (state.shuffles > 0) {
     state.shuffles -= 1;
-    toast(`Hết nước đi! Tự đổi vị trí <b>(−1 lượt)</b>`, 'warn', 2400);
+    toast(`${icon('shuffle')} Hết nước đi, tự đổi vị trí <b>(−1 lượt)</b>`, 'warn', 2400);
     doShuffle();
   } else if (state.shield) {
     state.shield = false;
     state.helpUsed = true;
-    toast(`${ei('🛡️')} Khiên đã cứu bạn: đổi vị trí miễn phí!`, 'good', 2600);
+    toast(`${ei(C.HELPS.shield.icon)} Khiên đã cứu bạn: đổi vị trí miễn phí`, 'good', 2600);
     S.play('power');
     doShuffle();
   } else {
@@ -902,7 +970,7 @@ el.btnHelp.addEventListener('click', () => {
   if (state.status !== 'playing' || !state.help || state.busy) return;
   const id = state.help;
   if (id === 'shield') {
-    toast(`${ei('🛡️')} ${C.HELPS.shield.desc}`, 'good', 3200);
+    toast(`${ei(C.HELPS.shield.icon)} ${C.HELPS.shield.desc}`, 'good', 3200);
     return;
   }
   if (state.helpUsed) return;
@@ -915,7 +983,7 @@ el.btnHelp.addEventListener('click', () => {
       state.endTime += 60_000;
       state.helpUsed = true;
       S.play('power');
-      toast(`${ei('⏱️')} <b>+60 giây</b>!`, 'good');
+      toast(`${ei(C.HELPS.time.icon)} <b>+60 giây</b>`, 'good');
       tick();
       break;
     case 'xray':
@@ -941,7 +1009,7 @@ el.btnHelp.addEventListener('click', () => {
       state.helpUsed = true;
       state.noGravity = true;
       S.play('power');
-      toast(`${ei('🧱')} Đã tắt dồn quân đến hết vòng ${state.round}`, 'good', 2400);
+      toast(`${ei(C.HELPS.freeze.icon)} Đã tắt dồn quân đến hết vòng ${state.round}`, 'good', 2400);
       break;
   }
   renderHud();
@@ -975,7 +1043,7 @@ async function runRobot() {
   await wait(260);
   if (!alive()) return;
   state.busy = false;
-  toast(`${ei('🤖')} Robot đã ăn giúp <b>${eaten} cặp</b>`, 'good', 2000);
+  toast(`${ei(C.HELPS.robot.icon)} Robot đã ăn giúp <b>${eaten} cặp</b>`, 'good', 2000);
   afterBoardChange();
 }
 
@@ -990,8 +1058,8 @@ function setMode(mode) {
   } else {
     el.modeText.innerHTML =
       mode === 'bomb'
-        ? `${ei('💣')} Chạm 1 emoji để nổ cả loại`
-        : `${ei('🎯')} Chọn 2 emoji giống nhau bất kỳ`;
+        ? `${ei(C.HELPS.bomb.icon)} Chạm 1 emoji để nổ cả loại`
+        : `${ei(C.HELPS.free.icon)} Chọn 2 emoji giống nhau bất kỳ`;
     el.modeBanner.hidden = false;
   }
   renderHelpBtn();
@@ -1051,15 +1119,15 @@ function roundClear() {
   }
   S.play('roundClear');
   openModal(
-    `${ei('🎉', 'big-ico')}
-     <h2>Xong vòng ${state.round}!</h2>
+    `<div class="sheet-ico done">${icon('check')}</div>
+     <h2>Xong vòng ${state.round}</h2>
      <p class="sub">Còn dư ${Math.floor(left)} giây</p>
      <div class="stats">
        <div class="stat"><span>Điểm ăn cặp</span><b>+${fmt(state.roundPairPoints)}</b></div>
        <div class="stat"><span>Thưởng thời gian</span><b>+${fmt(bonus)}</b></div>
        <div class="stat total"><span>Tổng điểm</span><b>${fmt(state.score)}</b></div>
      </div>
-     <p class="note">${ei('🔀')} Lượt đổi vị trí: ${state.shuffles} → ${state.shuffles + 1} ở vòng sau</p>
+     <p class="note">${icon('shuffle')} Lượt đổi vị trí: ${state.shuffles} → ${state.shuffles + 1} ở vòng sau</p>
      ${keptHelpNote()}
      <div class="actions"><button class="btn btn-primary btn-lg btn-block" id="btn-next">Vòng ${state.round + 1}</button></div>`,
     {
@@ -1094,9 +1162,9 @@ function entryPayload(cleared) {
 }
 
 const REASONS = {
-  timeout: { icon: '⏰', title: 'Hết giờ!' },
-  stuck: { icon: '🧱', title: 'Bàn kẹt!', sub: 'Hết nước đi mà không còn lượt đổi vị trí.' },
-  quit: { icon: '🏳️', title: 'Bạn đã bỏ cuộc' },
+  timeout: { icon: 'timer-off', title: 'Hết giờ' },
+  stuck: { icon: 'lock', title: 'Bàn kẹt', sub: 'Hết nước đi mà không còn lượt đổi vị trí' },
+  quit: { icon: 'flag', title: 'Bạn đã bỏ cuộc' },
 };
 
 function gameOver(reason) {
@@ -1109,9 +1177,9 @@ function gameOver(reason) {
   renderHud();
   S.play('gameOver');
   const r = REASONS[reason];
-  el.hudTime.textContent = reason === 'timeout' ? '0:00' : el.hudTime.textContent;
+  if (reason === 'timeout') el.hudTime.textContent = '0';
   openModal(
-    `${ei(r.icon, 'big-ico')}
+    `<div class="sheet-ico">${icon(r.icon)}</div>
      <h2>${r.title}</h2>
      <p class="sub">${r.sub || `Bạn dừng ở vòng ${state.round}/${C.TOTAL_ROUNDS}`}</p>
      <div class="stats">
@@ -1131,7 +1199,7 @@ function gameOver(reason) {
 }
 
 function lbCardHtml() {
-  return `<section class="card lb-card"><div class="lb-head"><h2>${ei('🏆')} Top 10</h2><span class="lb-status" id="lb-status-modal"></span></div><ol class="lb" id="lb-modal"></ol></section>`;
+  return `<section class="card lb-card"><div class="lb-head"><h2>Top 10</h2><span class="lb-status" id="lb-status-modal"></span></div><ol class="lb" id="lb-modal"></ol></section>`;
 }
 
 async function afterEndModal(root, cleared) {
@@ -1150,9 +1218,10 @@ async function afterEndModal(root, cleared) {
     try {
       const res = await LB.submitScore(entryPayload(cleared));
       myId = res.id;
-      rankLine.textContent = res.rank ? `Bạn đứng hạng #${res.rank} trên bảng xếp hạng` : 'Đã ghi điểm';
+      if (res.rank) rankLine.innerHTML = `Bạn đứng hạng <b>${res.rank}</b> trên bảng xếp hạng`;
+      else rankLine.textContent = 'Đã ghi điểm';
     } catch {
-      rankLine.textContent = 'Không ghi được điểm (mất mạng?)';
+      rankLine.textContent = 'Chưa ghi được điểm, có thể do mất mạng';
     }
   }
   if (list.isConnected) bindLeaderboard(list, status, myId);
@@ -1166,7 +1235,7 @@ function victory() {
   openModal(
     `<div class="cert">
        ${ei('👑', 'crown')}
-       <div class="cert-title">CHỨNG NHẬN PHÁ ĐẢO</div>
+       <div class="cert-title">Chứng nhận phá đảo</div>
        <div class="cert-name">${esc(state.name)}</div>
        <div class="cert-meta">Vượt qua cả 30 vòng Nối Emoji · ${date}</div>
        <div class="cert-score">${fmt(state.score)}</div>
@@ -1185,7 +1254,7 @@ function victory() {
 el.btnQuit.addEventListener('click', () => {
   if (state.status !== 'playing') return;
   openModal(
-    `${ei('🏳️', 'big-ico')}
+    `<div class="sheet-ico">${icon('flag')}</div>
      <h2>Bỏ cuộc?</h2>
      <p class="sub">Đồng hồ vẫn đang chạy. Nếu bỏ cuộc, điểm hiện tại (${fmt(state.score)}) sẽ được ghi vào bảng xếp hạng.</p>
      <div class="actions two">

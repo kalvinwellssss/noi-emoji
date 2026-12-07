@@ -8,7 +8,7 @@ Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, g�
 | --- | --- |
 | Số vòng | 30, vòng 30 là vòng boss (phá đảo) |
 | Bàn cờ | 144 quân (16 × 9). Điện thoại cầm dọc thì tự xoay thành 9 × 16 |
-| Thời gian | 400 giây mỗi vòng (vòng rối tung 430 giây), đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
+| Thời gian | 500 giây mỗi vòng (vòng rối tung 530 giây), đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
 | Đường nối | Tối đa 3 đoạn thẳng (2 lần gấp khúc), được đi vòng ra ngoài viền |
 | Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra |
 | Vòng rối tung | Vòng 5, 10, 15, 20, 25, 30: sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên (trái, phải, lên, xuống; vòng 30 thêm dồn về tâm), không trùng hướng vừa dồn, không báo trước. Bàn không chọn hướng làm hết sạch nước đi nếu còn hướng khác. Bù thêm 30 giây |
@@ -19,8 +19,18 @@ Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, g�
 | Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 7, không trùng trong cùng 1 ván: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do · Robot tự ăn (ăn giúp 4 cặp) · Tắt dồn quân (đến hết vòng). Giữ được 3 vòng tính cả vòng nhận (nhận ở vòng 5 thì dùng đến hết vòng 7), không dùng thì tự mất. Khiên tự bảo vệ suốt 3 vòng, cứu được 1 lần |
 | Điểm | Mỗi cặp 10 × số vòng. Xong vòng sớm được +2 điểm cho mỗi giây còn dư |
 | Bảng xếp hạng | Top 10, mỗi lượt chơi là một dòng. Xếp theo điểm, bằng điểm thì xét vòng, rồi đến thời gian. Tự làm mới mỗi 5 giây |
+| Vinh danh | Hạng 1 đội vương miện nhún nhảy, có hào quang xoay sau huy chương. Hạng 2 và 3 có sao lấp lánh. Bảng chỉ hiện tên và điểm |
+| Điện thoại, iPad | Không zoom ở đâu cả (chạm 2 lần, kéo 2 ngón, gõ tên). Nếu máy vẫn lỡ bị phóng to thì game cho chụm 2 ngón để thu nhỏ và hiện lời nhắc. Máy tính vẫn zoom bình thường |
 
 Bàn cờ được tạo "thông thoáng": game giả lập trước nhiều cách chơi và chọn bàn ít bị kẹt, để quỹ đổi vị trí (+1 mỗi vòng) đủ dùng.
+
+## Giao diện
+
+- Nền xám than trung tính, màu sắc chỉ đến từ chính các quân emoji. Một màu nhấn duy nhất (xanh `#0a84ff`) cho nút chính, quân đang chọn và đường nối.
+- Dấu hiệu riêng là đường nối gấp khúc: ở logo (cặp 🐶 hai đầu được nối), khi ăn cặp, và ở nền trang chủ (bàn cờ emoji mờ trôi chậm, thỉnh thoảng một cặp sáng lên và được nối).
+- Biểu tượng nét mảnh (`js/icons.js`) cho các nút và nhãn. Emoji chỉ dùng cho quân cờ, logo, huy chương và 7 trợ giúp.
+- Khoảng cách theo bội số 4px, chữ đậm tối đa 600, không viết hoa cả câu, không dấu chấm than.
+- Người dùng bật "giảm chuyển động" trong máy: nền đứng yên, hiệu ứng lặp tắt.
 
 ## Cấu trúc thư mục
 
@@ -29,6 +39,8 @@ public/                 ← toàn bộ phần web (thư mục Cloudflare sẽ ph
   index.html
   css/style.css
   js/game.js            ← điều khiển game, giao diện
+  js/backdrop.js        ← nền bàn cờ emoji ở trang chủ
+  js/icons.js           ← bộ biểu tượng nét mảnh
   js/board.js           ← luật nối, dồn quân, đổi vị trí
   js/config.js          ← số vòng, thời gian, điểm, trợ giúp (chỉnh luật ở đây)
   js/emoji-data.js      ← kho emoji theo chủ đề
