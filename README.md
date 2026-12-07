@@ -1,0 +1,82 @@
+# Nối Emoji
+
+Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, gồm 30 vòng và bảng xếp hạng trực tuyến chạy trên Cloudflare.
+
+## Luật chơi (bản nháp 1)
+
+| Hạng mục | Quy định |
+| --- | --- |
+| Số vòng | 30, vòng 30 là vòng boss (phá đảo) |
+| Bàn cờ | 144 quân (16 × 9). Điện thoại cầm dọc thì tự xoay thành 9 × 16 |
+| Thời gian | 480 giây (8 phút) mỗi vòng, đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
+| Đường nối | Tối đa 3 đoạn thẳng (2 lần gấp khúc), được đi vòng ra ngoài viền |
+| Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra; vòng 30 dồn về tâm |
+| Chủ đề | Đổi mỗi 5 vòng: Động vật → Đồ ăn → Trái cây & cây cỏ → Thể thao → Xe cộ & đồ vật → Mặt cười |
+| Số loại emoji | 24 → 28 → 32 → 36 → 40, vòng boss 48 |
+| Gợi ý | 1 lần mỗi vòng, miễn phí |
+| Đổi vị trí | Vòng 1 có 5 lượt, mỗi vòng sau +1, cộng dồn. Hết nước đi thì game tự đổi và trừ 1 lượt. Hết lượt mà bàn kẹt là thua |
+| Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 5: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do. Chỉ dùng được trong vòng đó |
+| Điểm | Mỗi cặp 10 × số vòng. Xong vòng sớm được +2 điểm cho mỗi giây còn dư |
+| Bảng xếp hạng | Top 10, mỗi lượt chơi là một dòng. Xếp theo điểm, bằng điểm thì xét vòng, rồi đến thời gian. Tự làm mới mỗi 5 giây |
+
+Bàn cờ được tạo "thông thoáng": game giả lập trước nhiều cách chơi và chọn bàn ít bị kẹt, để quỹ đổi vị trí (+1 mỗi vòng) đủ dùng.
+
+## Cấu trúc thư mục
+
+```
+public/                 ← toàn bộ phần web (thư mục Cloudflare sẽ phục vụ)
+  index.html
+  css/style.css
+  js/game.js            ← điều khiển game, giao diện
+  js/board.js           ← luật nối, dồn quân, đổi vị trí
+  js/config.js          ← số vòng, thời gian, điểm, trợ giúp (chỉnh luật ở đây)
+  js/emoji-data.js      ← kho emoji theo chủ đề
+  js/leaderboard.js     ← bảng xếp hạng (online hoặc lưu trên máy)
+  js/sound.js           ← hiệu ứng âm thanh
+functions/api/scores.js ← API bảng xếp hạng (Cloudflare Pages Functions + D1)
+schema.sql              ← lệnh tạo bảng trong D1
+```
+
+## Chạy thử trên máy
+
+```bash
+python3 -m http.server 8080 -d public
+```
+
+Mở http://localhost:8080. Khi chạy kiểu này chưa có server nên bảng xếp hạng được lưu trên trình duyệt ("Lưu trên máy này"). Muốn nhảy thẳng tới một vòng để thử, thêm `?round=25` vào cuối địa chỉ (chỉ có tác dụng trên localhost).
+
+Muốn thử thật với D1 trên máy, dùng `npx wrangler pages dev public --d1 DB=<id-database>`.
+
+## Đưa lên Cloudflare qua GitHub
+
+1. **Đưa code lên GitHub:** tạo một repo mới (để trống, không tick tạo README), bấm **uploading an existing file** rồi kéo thả vào `public/`, `functions/`, `schema.sql`, `README.md`. Bấm **Commit changes**. Sau này sửa file nào thì upload đè file đó, Cloudflare sẽ tự deploy lại.
+2. **Tạo project Pages:** vào Cloudflare Dashboard → **Workers & Pages** → **Create** → chọn **Pages** → **Import an existing Git repository** (hoặc **Connect to Git**), cho phép Cloudflare đọc GitHub rồi chọn repo vừa tạo.
+   - Framework preset: **None**
+   - Build command: **`exit 0`**
+   - Build output directory: **`public`**
+3. **Tạo database D1:** vào **Storage & Databases** → **D1** → **Create**, đặt tên `noi-emoji`. Mở database, sang tab **Console**, dán nội dung file `schema.sql` rồi bấm **Execute**.
+4. **Gắn D1 vào project:** vào project Pages → **Settings** → **Bindings** → **Add** → **D1 database**. Variable name điền đúng **`DB`**, chọn database `noi-emoji`. Làm cho cả Production và Preview.
+5. **Deploy lại:** vào **Deployments**, bấm **Retry deployment** (hoặc push một commit mới) để binding có hiệu lực.
+6. **Kiểm tra:** mở trang web. Nếu bảng Top 10 hiện chấm xanh "Trực tuyến · tự cập nhật" là xong.
+
+> Phải deploy qua GitHub (hoặc Wrangler). Nếu kéo-thả thư mục lên Cloudflare thì thư mục `functions/` không chạy, nên bảng xếp hạng sẽ chỉ lưu trên từng máy.
+
+Tuỳ chọn: thêm biến môi trường `SALT` (một chuỗi ngẫu nhiên) trong **Settings → Variables**, dùng để mã hoá địa chỉ IP khi chống gửi điểm dồn dập.
+
+## Đổi luật
+
+Luật chơi nằm trong `public/js/config.js`. Nếu đổi thời gian mỗi vòng (`ROUND_SECONDS`), nhớ sửa cả `ROUND_SECONDS` ở đầu `functions/api/scores.js`, vì server dùng nó để kiểm tra điểm tối đa.
+
+## Chống gian lận (mức cơ bản)
+
+Server sẽ loại các lượt gửi:
+
+- có điểm vượt mức tối đa có thể đạt ở vòng đó;
+- có thời gian vô lý, hoặc phá đảo khi chưa đến vòng 30;
+- gửi quá nhanh (mỗi IP tối đa 1 lượt mỗi 5 giây).
+
+Đủ dùng khi chơi vui với bạn bè. Nếu muốn tổ chức thi có giải thì cần cho server kiểm tra từng nước đi.
+
+## Lưu ý về hình emoji
+
+Ảnh emoji Apple được tải từ gói `emoji-datasource-apple` qua CDN jsDelivr, và thuộc bản quyền của Apple. Chỉ nên dùng phi thương mại (chơi với bạn bè). Nếu muốn công khai rộng hoặc kiếm tiền, hãy đổi `EMOJI_CDN` trong `public/js/emoji-data.js` sang một bộ emoji mở như Twemoji hoặc Noto. Khi ảnh không tải được, game tự hiện emoji của hệ thống thay thế.

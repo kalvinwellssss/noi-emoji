@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Nối Emoji" />
+  <meta name="description" content="Nối Emoji – game nối hình emoji 30 vòng, có bảng xếp hạng." />
+  <title>Nối Emoji</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- MÀN HÌNH CHÍNH -->
+  <section id="screen-start" class="screen screen-start active" aria-label="Màn hình chính">
+    <canvas class="bg-canvas" id="bg-canvas" aria-hidden="true"></canvas>
+    <div class="start-inner">
+      <header class="brand">
+        <div class="brand-tiles" id="brand-tiles" aria-hidden="true"></div>
+        <h1>Nối Emoji</h1>
+        <p class="brand-sub">30 vòng · 144 quân · 480 giây mỗi vòng</p>
+      </header>
+
+      <form id="start-form" class="card start-card" autocomplete="off">
+        <label for="player-name" class="field-label">Tên người chơi</label>
+        <input id="player-name" name="name" type="text" maxlength="20" placeholder="Nhập tên của bạn"
+          autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" required />
+        <p class="field-hint" id="name-hint">Máy sẽ nhớ tên cho lần sau.</p>
+        <button type="submit" class="btn btn-primary btn-lg" id="btn-play">Chơi ngay</button>
+      </form>
+
+      <section class="card lb-card" aria-labelledby="lb-title">
+        <div class="lb-head">
+          <h2 id="lb-title"><span class="ei-wrap" data-emoji="🏆"></span> Top 10</h2>
+          <span class="lb-status" id="lb-status-start"></span>
+        </div>
+        <ol class="lb" id="lb-start"></ol>
+      </section>
+
+      <details class="card rules">
+        <summary>Cách chơi</summary>
+        <ul>
+          <li>Chạm 2 emoji giống nhau để nối. Đường nối có tối đa <b>3 đoạn thẳng</b> (gấp khúc 2 lần), không đi xuyên qua quân khác, được đi vòng ra ngoài viền bàn.</li>
+          <li>Có <b>30 vòng</b>, mỗi vòng <b>144 quân</b> và <b>480 giây</b> (8 phút). Hết giờ là thua. Không có tạm dừng.</li>
+          <li>Từ vòng 2, các quân sẽ <b>dồn</b> theo hướng ghi trên màn hình sau mỗi lần ăn.</li>
+          <li><b>Gợi ý:</b> 1 lần mỗi vòng, miễn phí.</li>
+          <li><b>Đổi vị trí:</b> vòng 1 có 5 lượt, mỗi vòng sau +1, lượt chưa dùng được giữ lại. Hết nước đi thì game tự đổi và trừ 1 lượt. Bàn kẹt mà hết lượt đổi là thua.</li>
+          <li><b>Trợ giúp đặc biệt:</b> ở vòng 5, 10, 15, 20, 25, 30 bạn nhận ngẫu nhiên 1 trong 5 trợ giúp (+60 giây, Bom emoji, Khiên, Soi bàn, Nối tự do). Chỉ dùng được trong vòng đó.</li>
+          <li><b>Điểm:</b> mỗi cặp được 10 × số vòng. Xong sớm được thêm 2 điểm cho mỗi giây còn dư.</li>
+          <li>Vòng 30 là <b>vòng boss</b>. Vượt qua là phá đảo!</li>
+        </ul>
+      </details>
+
+      <p class="credit">Hình emoji: Apple · nguồn emoji-datasource (chỉ dùng phi thương mại)</p>
+      <p class="signature" title="Game của Kalvin"><span>Kalvin</span></p>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH CHƠI -->
+  <section id="screen-game" class="screen screen-game" aria-label="Bàn chơi">
+    <header class="hud">
+      <button class="icon-btn" id="btn-quit" type="button" aria-label="Bỏ cuộc">✕</button>
+      <div class="hud-round">
+        <div class="hud-round-num">Vòng <b id="hud-round">1</b><span>/30</span></div>
+        <div class="hud-sub" id="hud-theme"></div>
+      </div>
+      <div class="hud-timer" id="hud-timer-box" role="timer" aria-label="Số giây còn lại">
+        <span class="hud-time"><b id="hud-time">480</b><small>giây</small></span>
+      </div>
+      <div class="hud-score">
+        <span class="hud-label">Điểm</span>
+        <b id="hud-score">0</b>
+      </div>
+      <div class="hud-gravity" id="hud-gravity"></div>
+      <div class="timebar" aria-hidden="true"><i id="hud-timebar"></i></div>
+    </header>
+
+    <main class="board-wrap" id="board-wrap">
+      <div class="board hidden" id="board">
+        <svg class="lines" id="lines" aria-hidden="true"></svg>
+      </div>
+      <div class="mode-banner" id="mode-banner" hidden>
+        <span id="mode-text"></span>
+        <button type="button" class="mode-cancel" id="mode-cancel">Huỷ</button>
+      </div>
+      <div class="toast-zone" id="toast-zone" aria-live="polite"></div>
+    </main>
+
+    <nav class="toolbar" aria-label="Công cụ">
+      <button class="tool" id="btn-hint" type="button">
+        <span class="tool-ico" data-emoji="💡"></span>
+        <span class="tool-label">Gợi ý</span>
+        <span class="badge" id="hint-count">1</span>
+      </button>
+      <button class="tool" id="btn-shuffle" type="button">
+        <span class="tool-ico" data-emoji="🔀"></span>
+        <span class="tool-label">Đổi vị trí</span>
+        <span class="badge" id="shuffle-count">5</span>
+      </button>
+      <button class="tool tool-help" id="btn-help" type="button">
+        <span class="tool-ico" id="help-ico" data-emoji="🎁"></span>
+        <span class="tool-label" id="help-label">Trợ giúp</span>
+      </button>
+      <button class="tool" id="btn-sound" type="button" aria-label="Bật/tắt âm thanh">
+        <span class="tool-ico" id="sound-ico" data-emoji="🔊"></span>
+        <span class="tool-label" id="sound-label">Âm thanh</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- HỘP THOẠI -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
