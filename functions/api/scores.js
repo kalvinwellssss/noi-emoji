@@ -6,11 +6,14 @@
 const TOTAL_ROUNDS = 30;
 const PAIRS = 72;
 const POINTS_PER_PAIR = 10;
-// 3 số dưới phải khớp với public/js/config.js
-const ROUND_SECONDS = 500;
+// Các số dưới phải khớp với public/js/config.js
+const ROUND_SECONDS = 500; // vòng 1–19
+const LATE_ROUND_FROM = 20;
+const LATE_ROUND_SECONDS = 600; // vòng 20–30
 const MILESTONES = [5, 10, 15, 20, 25, 30];
-const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được 530 giây
-const roundSeconds = (k) => ROUND_SECONDS + (MILESTONES.includes(k) ? MILESTONE_BONUS_SECONDS : 0);
+const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây
+const roundSeconds = (k) =>
+  (k >= LATE_ROUND_FROM ? LATE_ROUND_SECONDS : ROUND_SECONDS) + (MILESTONES.includes(k) ? MILESTONE_BONUS_SECONDS : 0);
 // Thưởng thời gian tối đa của 1 vòng: 2 điểm/giây × (số giây của vòng + 60 giây trợ giúp)
 const maxTimeBonus = (k) => 2 * (roundSeconds(k) + 60);
 // Thời gian chơi tối đa của 1 vòng: số giây của vòng + trợ giúp +60s + khiên +60s

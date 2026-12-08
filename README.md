@@ -8,15 +8,15 @@ Game nối hình emoji (thể loại "Pikachu"/Onet) dùng ảnh emoji Apple, g�
 | --- | --- |
 | Số vòng | 30, vòng 30 là vòng boss (phá đảo) |
 | Bàn cờ | 144 quân (16 × 9). Điện thoại cầm dọc thì tự xoay thành 9 × 16 |
-| Thời gian | 500 giây mỗi vòng (vòng rối tung 530 giây), đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
+| Thời gian | Vòng 1–19: 500 giây mỗi vòng (vòng rối tung 5, 10, 15 có 530 giây). Vòng 20–30: 600 giây mỗi vòng (vòng 20, 25, 30 có 630 giây). Đồng hồ đếm ngược theo giây. Hết giờ là thua. Không có tạm dừng |
 | Đường nối | Tối đa 3 đoạn thẳng (2 lần gấp khúc), được đi vòng ra ngoài viền |
 | Dồn quân | Từ vòng 2. Vòng 2–9 dồn 4 hướng; vòng 10–29 thêm kiểu dồn vào giữa và tách ra |
 | Vòng rối tung | Vòng 5, 10, 15, 20, 25, 30: sau mỗi lần ăn, bàn dồn về 1 hướng ngẫu nhiên (trái, phải, lên, xuống; vòng 30 thêm dồn về tâm), không trùng hướng vừa dồn, không báo trước. Bàn không chọn hướng làm hết sạch nước đi nếu còn hướng khác. Bù thêm 30 giây |
 | Chủ đề | Đổi mỗi vòng, lần lượt: Động vật → Đồ ăn → Trái cây & cây cỏ → Thể thao → Xe cộ & đồ vật → Mặt cười, rồi lặp lại. Vòng boss là Mặt cười |
 | Số loại emoji | 26 → 31 → 35 → 40 → 44, vòng boss 53 |
-| Gợi ý | 1 lần mỗi vòng, miễn phí |
+| Gợi ý | Miễn phí, phát lại từ đầu mỗi vòng, dư không mang sang vòng sau: vòng 1–9 có 1, vòng 10–15 có 2, vòng 16–30 có 3 |
 | Đổi vị trí | Vòng 1 có 5 lượt, mỗi vòng sau +1, cộng dồn. Hết nước đi thì game tự đổi và trừ 1 lượt. Hết lượt mà bàn kẹt là thua |
-| Trợ giúp | Ở vòng 5, 10, 15, 20, 25, 30 game tự chọn ngẫu nhiên 1 trong 7, không trùng trong cùng 1 ván: +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do · Robot tự ăn (ăn giúp 4 cặp) · Tắt dồn quân (đến hết vòng). Giữ được 3 vòng tính cả vòng nhận (nhận ở vòng 5 thì dùng đến hết vòng 7), không dùng thì tự mất. Khiên tự bảo vệ suốt 3 vòng, cứu được 1 lần |
+| Trợ giúp | Ở vòng 5, 8, 10, 13, 15, 18, 20, 21, 25, 27, 30 (11 lượt) game tự chọn ngẫu nhiên 1 trong 7, ra đủ 7 loại rồi mới lặp và không trùng cái đang giữ. Vòng 8, 13, 18, 21, 27 chỉ có thêm trợ giúp, không rối tung, không cộng giây. Giữ cùng lúc tối đa 2: bấm nút Trợ giúp thì chọn cái muốn dùng. +60 giây · Bom emoji · Khiên · Soi bàn · Nối tự do · Robot tự ăn (ăn giúp 4 cặp) · Tắt dồn quân (đến hết vòng). Giữ được 3 vòng tính cả vòng nhận (nhận ở vòng 5 thì dùng đến hết vòng 7), không dùng thì tự mất. Khiên tự bảo vệ suốt 3 vòng, cứu được 1 lần |
 | Điểm | Mỗi cặp 10 × số vòng. Xong vòng sớm được +2 điểm cho mỗi giây còn dư |
 | Bảng xếp hạng | Top 10, mỗi lượt chơi là một dòng. Xếp theo điểm, bằng điểm thì xét vòng, rồi đến thời gian. Tự làm mới mỗi 5 giây |
 | Vinh danh | Hạng 1 đội vương miện nhún nhảy, có hào quang xoay sau huy chương. Hạng 2 và 3 có sao lấp lánh. Bảng chỉ hiện tên và điểm |
@@ -50,6 +50,10 @@ functions/api/scores.js ← API bảng xếp hạng (Cloudflare Pages Functions 
 schema.sql              ← lệnh tạo bảng trong D1
 ```
 
+## Số phiên bản (chống trình duyệt dùng file cũ)
+
+Trong `index.html` và trong mọi lệnh `import` của `js/*.js` có đuôi `?v=20261208-2`. Mỗi lần sửa CSS hoặc JS, đổi số này ở **tất cả** các chỗ thành số mới (ví dụ ngày sửa), để trình duyệt của người chơi tải lại trọn bộ file mới, không bị lẫn file cũ với file mới.
+
 ## Chạy thử trên máy
 
 ```bash
@@ -78,7 +82,7 @@ Tuỳ chọn: thêm biến môi trường `SALT` (một chuỗi ngẫu nhiên) t
 
 ## Đổi luật
 
-Luật chơi nằm trong `public/js/config.js`. Nếu đổi thời gian (`ROUND_SECONDS`, `MILESTONE_BONUS_SECONDS`) hoặc các vòng mốc (`MILESTONES`), nhớ sửa cả 3 số đó ở đầu `functions/api/scores.js`, vì server dùng chúng để kiểm tra điểm tối đa.
+Luật chơi nằm trong `public/js/config.js`. Nếu đổi thời gian (`ROUND_SECONDS`, `LATE_ROUND_FROM`, `LATE_ROUND_SECONDS`, `MILESTONE_BONUS_SECONDS`) hoặc các vòng mốc (`MILESTONES`), nhớ sửa các số đó ở đầu `functions/api/scores.js`, vì server dùng chúng để kiểm tra điểm tối đa.
 
 ## Chống gian lận (mức cơ bản)
 

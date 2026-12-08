@@ -1,12 +1,16 @@
-import { THEMES } from './emoji-data.js';
+import { THEMES } from './emoji-data.js?v=20261208-2';
 
 export const TOTAL_ROUNDS = 30;
-export const ROUND_SECONDS = 500; // 500 giây mỗi vòng, đếm ngược theo giây
-export const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây: 530 giây
+export const ROUND_SECONDS = 500; // vòng 1–19: 500 giây mỗi vòng, đếm ngược theo giây
+export const LATE_ROUND_FROM = 20;
+export const LATE_ROUND_SECONDS = 600; // từ vòng 20 đến 30: 600 giây mỗi vòng
+export const MILESTONE_BONUS_SECONDS = 30; // vòng mốc (rối tung) được thêm 30 giây: 530, từ vòng 20 là 630
 export const START_SHUFFLES = 5; // vòng 1 có 5 lượt đổi, mỗi vòng sau +1 (cộng dồn)
-export const HINTS_PER_ROUND = 1;
-export const MILESTONES = [5, 10, 15, 20, 25, 30];
+export const MILESTONES = [5, 10, 15, 20, 25, 30]; // vòng rối tung, +30 giây, có trợ giúp
+export const EXTRA_HELP_ROUNDS = [8, 13, 18, 21, 27]; // chỉ được thêm trợ giúp (không rối tung, không cộng giây)
+export const HELP_ROUND_LIST = [...MILESTONES, ...EXTRA_HELP_ROUNDS].sort((a, b) => a - b);
 export const HELP_ROUNDS = 3; // trợ giúp giữ được 3 vòng, tính cả vòng nhận (nhận ở vòng 5 → dùng đến hết vòng 7)
+export const MAX_HELPS = 2; // giữ cùng lúc tối đa 2 trợ giúp, bấm nút thì chọn cái muốn dùng
 export const ROBOT_PAIRS = 4;
 
 // Điểm: mỗi cặp 10 × số vòng, xong sớm được 2 điểm mỗi giây còn dư
@@ -100,8 +104,19 @@ export function chaosDirsFor(round) {
   return round === TOTAL_ROUNDS ? [...SIMPLE, 'center'] : SIMPLE;
 }
 
+// Gợi ý mỗi vòng, phát lại từ đầu mỗi vòng (dư không mang sang vòng sau)
+export function hintsFor(round) {
+  if (round <= 9) return 1;
+  if (round <= 15) return 2;
+  return 3;
+}
+
+export function baseSeconds(round) {
+  return round >= LATE_ROUND_FROM ? LATE_ROUND_SECONDS : ROUND_SECONDS;
+}
+
 export function roundSeconds(round) {
-  return ROUND_SECONDS + (isMilestone(round) ? MILESTONE_BONUS_SECONDS : 0);
+  return baseSeconds(round) + (isMilestone(round) ? MILESTONE_BONUS_SECONDS : 0);
 }
 
 // Số loại emoji trên bàn (càng nhiều loại càng khó tìm cặp). Đã tăng 10% so với bản đầu:
@@ -124,6 +139,10 @@ export function isMilestone(round) {
   return MILESTONES.includes(round);
 }
 
+export function isHelpRound(round) {
+  return HELP_ROUND_LIST.includes(round);
+}
+
 export function roundConfig(round) {
   return {
     round,
@@ -132,6 +151,8 @@ export function roundConfig(round) {
     gravity: gravityFor(round),
     chaosDirs: chaosDirsFor(round),
     seconds: roundSeconds(round),
+    hints: hintsFor(round),
+    helpRound: isHelpRound(round),
     isBoss: round === TOTAL_ROUNDS,
     milestone: isMilestone(round),
   };

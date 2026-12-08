@@ -4,7 +4,7 @@
 // Mẫu bàn cờ được vẽ sẵn một lần vào canvas phụ; mỗi khung hình chỉ dán lại mẫu (vài lệnh drawImage).
 // 30 khung/giây, tự dừng khi rời trang chủ hoặc khi tab bị ẩn.
 // Người dùng bật "giảm chuyển động": bàn cờ đứng yên, không có cặp sáng.
-import { THEMES, emojiUrl } from './emoji-data.js';
+import { THEMES, emojiUrl } from './emoji-data.js?v=20261208-2';
 
 const CELL = 56; // quân 48 + khe 8, đúng cỡ quân ở logo
 const INSET = 4; // nửa khe
